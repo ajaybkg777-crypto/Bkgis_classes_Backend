@@ -1,0 +1,102 @@
+# Deploy BKG Classes: Vercel + Render
+
+The three application repositories are prepared for two Vercel projects (public website and admin) plus one Render Node web service. No deployment or DNS change has been performed by preparing these files.
+
+## Target layout
+
+| Address | Service | Repository root directory |
+| --- | --- | --- |
+| `https://bkgclasses.in` (+ `www`) | Vercel public website | `Bkgis_classes_Frontend` / `.` |
+| `https://admin.bkgclasses.in` | Vercel admin | `Bkgis_classes_Admin` / `.` |
+| `https://api.bkgclasses.in` | Render backend | `Bkgis_classes_Backend` / `.` |
+
+Repositories:
+- https://github.com/ajaybkg777-crypto/Bkgis_classes_Frontend
+- https://github.com/ajaybkg777-crypto/Bkgis_classes_Backend
+- https://github.com/ajaybkg777-crypto/Bkgis_classes_Admin
+
+Use branch `deployment/vercel-render` during hosting setup. Each repository contains its application directly at root. Leave the dashboard Root Directory empty (or `.`). The backend repository includes its own root `render.yaml`. The local combined-workspace `render.yaml` remains a monorepo alternative and must not replace the backend repository version.
+
+Both Vercel projects proxy `/api/*` and `/media/*` to `https://api.bkgclasses.in` through their checked-in `vercel.json`. All other client routes serve the SPA entry. Keep Axios URLs relative (`/api/v1`); do not set VITE_API_URL or VITE_API_BASE_URL to localhost or the Render address. The browser keeps admin cookies on its own HTTPS origin. Never place database, Razorpay secret, file key or email credentials into any `VITE_*` variable.
+
+## 1. Prepare the GitHub repositories
+
+Push application source, package/lock files, `render.yaml`, both `vercel.json` files and backend font/license assets. Exclude `.env`, `.admin-credentials.txt`, `node_modules`, `dist`, `.vercel`, `.test-artifacts` and `uploads` in the backend repository (already ignored). Export a database backup and copy current uploads separately over an authenticated channel. Preserve the existing `FILE_ENCRYPTION_KEY`; replacing it makes previously encrypted documents and pending login tokens unreadable. Do not add these backups to GitHub.
+
+## 2. Create the Render backend
+
+Connect `Bkgis_classes_Backend` (branch `deployment/vercel-render`) with a Render **Blueprint** using `render.yaml`, or create a **Web Service** manually with:
+
+| Setting | Value |
+| --- | --- |
+| Runtime | Node |
+| Node version | 24.x |
+| Root directory | Leave empty (repository root) |
+| Build command | `npm ci --omit=dev` |
+| Start command | `node utils/checkProduction.js && node server.js` |
+| Health-check path | `/api/v1/ready` |
+| Persistent disk mount | `/var/data` |
+
+The Blueprint specifies the paid Starter plan and a 1 GB disk. Review Render's displayed cost before creating it. A persistent disk is required for CMS images and existing private documents; ephemeral storage loses them on redeploy. A sleeping free instance is unsuitable for the continuously running registration/payment reconciliation and email workers in this implementation. Keep one backend instance while using the attached disk.
+
+Set these Render environment variables (never copy the development `.env` wholesale):
+
+| Variable | Production value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `HOST` | `0.0.0.0` |
+| `PORT` | Let Render supply it |
+| `CLIENT_ORIGINS` | `https://bkgclasses.in,https://www.bkgclasses.in,https://admin.bkgclasses.in` |
+| `PUBLIC_SITE_URL` | `https://bkgclasses.in` |
+| `TRUST_PROXY_HOPS` | `1` for Render's trusted edge; re-evaluate if additional proxies are introduced |
+| `UPLOADS_DIR` | `/var/data/uploads` |
+| `MONGODB_URI` | Production Atlas connection secret |
+| `JWT_SECRET` | Newly generated random secret, at least 32 bytes; Blueprint generates one |
+| `FILE_ENCRYPTION_KEY` | Existing 64-character hexadecimal key if migrating encrypted data |
+| `EMAIL_PROVIDER` | `brevo` |
+| `EMAIL_LOGIN_MODE` | `setup` |
+| `BREVO_SMTP_HOST` | `smtp-relay.brevo.com` |
+| `BREVO_SMTP_PORT` | `587` |
+| `BREVO_SMTP_USER`, `BREVO_SMTP_KEY` | Values from verified Brevo account; empty until configured |
+| `EMAIL_FROM`, `EMAIL_FROM_NAME` | Verified sender / `BKG Classes` |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Live key pair; leave both empty until ready |
+| `RAZORPAY_WEBHOOK_SECRET` | Distinct secret matching the live webhook; empty if payments disabled |
+
+The preflight rejects test Razorpay keys and live keys without a webhook secret. It permits registration-only deployment with missing payments/email but reports notices. Do not advertise those services as available until configured and verified. No test keys belong in the public production environment. Disable `paymentHold` only after the real exam information is approved and live verification is complete; keep it enabled during launch preparation. Existing local test payment records must not be reported as live revenue: use a separate production database or explicitly reviewed migration of genuine records.
+
+In Atlas Network Access, allow Render's documented outbound IP addresses/ranges shown in the service's **Connect / Outbound** information. Do not use the laptop IP or a worldwide allowlist. This removes dependence on the laptop's changing mobile-network address. Verify `/api/v1/ready` returns JSON status `ready` and HTTP 200 on the actual `onrender.com` URL.
+
+Add `api.bkgclasses.in` under Render **Custom Domains**. In GoDaddy add the exact CNAME target Render displays for host `api`. Wait for Render DNS verification and TLS. Verify `https://api.bkgclasses.in/api/v1/ready` before publishing Vercel proxy routes.
+
+Migrate public files to `/var/data/uploads/public` and private files to `/var/data/uploads/private/talent`, preserving filenames. Do not expose private directories as static URLs. Back up the disk and Atlas database separately; keep the encryption key in a separate secret backup. Test restoration before depending on it.
+
+## 3. Deploy the two Vercel projects
+
+Import the frontend and admin repositories separately, selecting branch `deployment/vercel-render` for the initial deployment:
+
+| Project | Framework | Root | Build | Output |
+| --- | --- | --- | --- | --- |
+| BKG website (`Bkgis_classes_Frontend`) | Vite | `.` | `npm run build` | `dist` |
+| BKG admin (`Bkgis_classes_Admin`) | Vite | `.` | `npm run build` | `dist` |
+
+Use Node 24.x and `npm ci`. For the admin Vercel project set `VITE_PUBLIC_SITE_URL=https://bkgclasses.in` before building. No secrets are required in Vercel. The checked-in configs handle API, uploaded media, deep links and no-cache HTML. Add production domains in Vercel and enter the exact DNS values Vercel gives you in GoDaddy. Keep the old public website deployment available for rollback. Switch the existing apex domain only after the new deployment and API are checked.
+
+For a preview rehearsal, temporarily add the exact Vercel deployment origins to Render `CLIENT_ORIGINS`; remove rehearsal origins after launch. Never use wildcard origins with authenticated requests. Staging must use its own API config, database, secrets and email recipients if payment tests continue. Secure production cookies require HTTPS; cookies are not shared between the two Vercel applications.
+
+## 4. Verify payments and email
+
+Set Razorpay **live** auto-capture, enable approved methods, and register `https://api.bkgclasses.in/api/v1/talent/webhook` for captured/authorized/failed payments and relevant refund events. Configure the identical webhook secret on Render. Never treat a checkout popup as payment confirmation; the backend verifies signatures and captured payments. Test keys cannot accept real money. Keep test-mode experiments on a staging deployment.
+
+In Brevo verify the sender and authenticate `bkgclasses.in` using the exact DNS records Brevo provides. Run `node utils/checkEmail.js` in Render's shell to verify connection/authentication without sending. Confirm a real email to an explicitly selected school-controlled address and verify the password-setup link opens the deployed website. Provider acceptance alone does not prove inbox delivery.
+
+Create a real staff admin through `npm run create:admin` in Render's interactive shell (or use an approved account migration). The utility never overwrites an existing password. Do not use the shared local development account/password for production. Review admin roles and audit records.
+
+## 5. Go-live verification and rollback
+
+Verify public website, `/talent-search`, `/talent-search/login` and direct page reloads. Both Vercel `/api/v1/public/site` URLs must return JSON rather than index HTML. Verify uploaded `/media` images, secure admin sign-in/refresh/logout, CSRF rejection, student private access, registration idempotency, a school-approved live payment, signed webhook, receipt, filtered Excel, admit-card release and email setup. Confirm no private document/password appears in public responses or bundles.
+
+The existing `scripts/smoke.cjs` is a local-development check; it is not a remote production deploy verifier. Use the Vercel/Render URLs for remote checks. Monitor Render errors, Atlas availability, Razorpay webhook retries and Brevo logs. If launch fails, restore the old Vercel deployment/domain routing; keep the current database and disk intact. Do not roll back by deleting registrations or payment events. Changes to environment variables require a Render redeploy and Vercel build-time variables require rebuilding.
+
+Current completion limit: configuration and code are prepared locally. GitHub repository access, Render service, Vercel projects, DNS, production secrets and actual live verification are still needed. No hosted deployment or billing action has been performed.
+
+Provider references: [Render Blueprint specification](https://render.com/docs/blueprint-spec), [Vercel external rewrites](https://vercel.com/docs/routing/rewrites).

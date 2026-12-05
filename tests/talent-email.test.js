@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { emailReady,brevoTransportOptions,sendTalentEmail,emailHtml } from '../services/talentEmail.js';
+const config={emailProvider:'brevo',brevoUser:'synthetic-user',brevoKey:'synthetic-secret',emailFrom:'registration@example.test',emailFromName:'BKG Classes'};
+test('Brevo SMTP uses mandatory TLS and never reports unaccepted recipients as sent',async()=>{
+  assert.equal(emailReady(config),true);assert.equal(emailReady({...config,brevoKey:''}),false);
+  const options=brevoTransportOptions(config);assert.equal(options.port,587);assert.equal(options.requireTLS,true);assert.equal(options.tls.minVersion,'TLSv1.2');assert.equal(options.logger,false);
+  assert.equal(brevoTransportOptions({...config,brevoPort:465}).secure,true);assert.throws(()=>brevoTransportOptions({...config,brevoPort:25}));
+  let closed=false,mail;const transportFactory=given=>{assert.equal(given.auth.pass,'synthetic-secret');return{sendMail:async value=>{mail=value;return{accepted:['student@example.test'],messageId:'<test@example.test>'};},close(){closed=true;}};};
+  const result=await sendTalentEmail(config,{to:'student@example.test',subject:'Registration <script>',text:'Student <img src=x>\nSaved, payment pending.',idempotencyKey:'test-delivery'},{transportFactory});
+  assert.equal(result.providerId,'<test@example.test>');assert.equal(closed,true);assert.equal(mail.from.address,config.emailFrom);assert.ok(mail.html.includes('&lt;img src=x&gt;'));assert.ok(!mail.html.includes('<script>'));
+  await assert.rejects(sendTalentEmail(config,{to:'student@example.test',subject:'Test',text:'Test',idempotencyKey:'second'},{transportFactory:()=>({sendMail:async()=>({accepted:[],messageId:'id'}),close(){}})}),{code:'SMTP_REJECTED'});
+});
+test('email HTML escapes student-provided text and Resend remains available as an explicit provider',async()=>{
+  assert.ok(emailHtml('Title','<b>Student</b>').includes('&lt;b&gt;Student&lt;/b&gt;'));
+  let request;const result=await sendTalentEmail({emailProvider:'resend',resendKey:'synthetic',emailFrom:'registration@example.test'},{to:'student@example.test',subject:'Test',text:'Saved',idempotencyKey:'unique'}, {fetcher:async(url,options)=>{request={url,options};return new Response(JSON.stringify({id:'resend-test'}),{status:200});}});
+  assert.equal(result.providerId,'resend-test');assert.equal(request.options.headers['Idempotency-Key'],'unique');
+});

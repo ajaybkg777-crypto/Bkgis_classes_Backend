@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+.admin-credentials.txt
+*.log
+.test-artifacts/
+uploads/
+.vercel/
+output/
+*.pem
+*.key

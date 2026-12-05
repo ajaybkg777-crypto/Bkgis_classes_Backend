@@ -1,0 +1,1453 @@
+{
+  "Homepage": {
+    "title": "Homepage",
+    "fields": {
+      "text_1": {
+        "label": "Welcome to",
+        "kind": "text"
+      },
+      "text_2": {
+        "label": "BKG Classes",
+        "kind": "text"
+      },
+      "text_3": {
+        "label": "Shaping Futures with Excellence Since 2002",
+        "kind": "text"
+      },
+      "url_4": {
+        "label": "href: /contact",
+        "kind": "url"
+      },
+      "text_5": {
+        "label": "Enroll Now",
+        "kind": "text"
+      },
+      "url_6": {
+        "label": "href: /about",
+        "kind": "url"
+      },
+      "text_7": {
+        "label": "Learn More",
+        "kind": "text"
+      },
+      "text_8": {
+        "label": "25+",
+        "kind": "text"
+      },
+      "text_9": {
+        "label": "Years Experience",
+        "kind": "text"
+      },
+      "text_10": {
+        "label": "5000+",
+        "kind": "text"
+      },
+      "text_11": {
+        "label": "Students",
+        "kind": "text"
+      },
+      "text_12": {
+        "label": "95%",
+        "kind": "text"
+      },
+      "text_13": {
+        "label": "Results",
+        "kind": "text"
+      },
+      "text_14": {
+        "label": "Director's Message",
+        "kind": "text"
+      },
+      "text_15": {
+        "label": "Guidance that builds confidence, discipline, and strong concepts.",
+        "kind": "text"
+      },
+      "text_16": {
+        "label": "Since 2002, our mission has been simple - to provide quality educ",
+        "kind": "text"
+      },
+      "text_17": {
+        "label": "We believe that success is not just about marks, but about develo",
+        "kind": "text"
+      },
+      "text_18": {
+        "label": "Experienced & Dedicated Faculty",
+        "kind": "text"
+      },
+      "text_19": {
+        "label": "Structured & Updated Study Material",
+        "kind": "text"
+      },
+      "text_20": {
+        "label": "Regular Tests & Performance Analysis",
+        "kind": "text"
+      },
+      "text_21": {
+        "label": "Consistent Results & Student Success",
+        "kind": "text"
+      },
+      "text_22": {
+        "label": "\"Education is not just learning facts, it is training the mind to",
+        "kind": "text"
+      },
+      "image_23": {
+        "label": "src: /assets/founder.jpg",
+        "kind": "image"
+      },
+      "text_24": {
+        "label": "alt: Director of BKG Classes",
+        "kind": "text"
+      },
+      "text_25": {
+        "label": "Since 2002",
+        "kind": "text"
+      },
+      "text_26": {
+        "label": "Mr. Hariom Gupta",
+        "kind": "text"
+      },
+      "text_27": {
+        "label": "Director",
+        "kind": "text"
+      },
+      "text_28": {
+        "label": "Why Choose",
+        "kind": "text"
+      },
+      "text_29": {
+        "label": "BKG Classes",
+        "kind": "text"
+      },
+      "text_30": {
+        "label": "One of the best coaching institutes in Khargone with expert teach",
+        "kind": "text"
+      },
+      "list_31": {
+        "label": "Why choose us: feature cards",
+        "kind": "list"
+      },
+      "text_32": {
+        "label": "Classes We",
+        "kind": "text"
+      },
+      "text_33": {
+        "label": "Offer",
+        "kind": "text"
+      },
+      "text_34": {
+        "label": "Comprehensive coaching for school students and competitive exams",
+        "kind": "text"
+      },
+      "list_35": {
+        "label": "Class highlights",
+        "kind": "list"
+      },
+      "text_36": {
+        "label": "📚",
+        "kind": "text"
+      },
+      "text_37": {
+        "label": "Our",
+        "kind": "text"
+      },
+      "text_38": {
+        "label": "Results",
+        "kind": "text"
+      },
+      "text_39": {
+        "label": "Thousands of successful students are our biggest achievement",
+        "kind": "text"
+      },
+      "list_40": {
+        "label": "Result statistics",
+        "kind": "list"
+      },
+      "text_41": {
+        "label": "Expert Mentors",
+        "kind": "text"
+      },
+      "text_42": {
+        "label": "Our",
+        "kind": "text"
+      },
+      "text_43": {
+        "label": "Faculty",
+        "kind": "text"
+      },
+      "text_44": {
+        "label": "Learn from experienced teachers who focus on concept clarity, exa",
+        "kind": "text"
+      },
+      "url_45": {
+        "label": "href: /faculty",
+        "kind": "url"
+      },
+      "text_46": {
+        "label": "View All Faculty",
+        "kind": "text"
+      },
+      "list_47": {
+        "label": "Faculty highlights",
+        "kind": "list"
+      },
+      "text_48": {
+        "label": "Student",
+        "kind": "text"
+      },
+      "text_49": {
+        "label": "Feedback",
+        "kind": "text"
+      },
+      "text_50": {
+        "label": "Hear what our students have to say about their journey at BKG Cla",
+        "kind": "text"
+      },
+      "list_51": {
+        "label": "Student testimonials",
+        "kind": "list"
+      },
+      "text_52": {
+        "label": "\"",
+        "kind": "text"
+      },
+      "text_53": {
+        "label": "Start Your Success Journey",
+        "kind": "text"
+      },
+      "text_54": {
+        "label": "Join thousands of successful students at BKG Classes",
+        "kind": "text"
+      },
+      "url_55": {
+        "label": "href: https://wa.me/919876543210?text=Hello%20I%20want%20to%20know%20ab",
+        "kind": "url"
+      },
+      "text_56": {
+        "label": "Enroll Now",
+        "kind": "text"
+      },
+      "url_57": {
+        "label": "href: tel:+919826763101",
+        "kind": "url"
+      },
+      "text_58": {
+        "label": "Call Us",
+        "kind": "text"
+      }
+    },
+    "defaults": {
+      "text_1": "Welcome to",
+      "text_2": "BKG Classes",
+      "text_3": "Shaping Futures with Excellence Since 2002",
+      "url_4": "/contact",
+      "text_5": "Enroll Now",
+      "url_6": "/about",
+      "text_7": "Learn More",
+      "text_8": "25+",
+      "text_9": "Years Experience",
+      "text_10": "5000+",
+      "text_11": "Students",
+      "text_12": "95%",
+      "text_13": "Results",
+      "text_14": "Director's Message",
+      "text_15": "Guidance that builds confidence, discipline, and strong concepts.",
+      "text_16": "Since 2002, our mission has been simple - to provide quality education that builds strong concepts, confidence, and character in every student.",
+      "text_17": "We believe that success is not just about marks, but about developing the right mindset, discipline, and problem-solving skills. Our focus is to guide students step by step so they can achieve their goals with clarity.",
+      "text_18": "Experienced & Dedicated Faculty",
+      "text_19": "Structured & Updated Study Material",
+      "text_20": "Regular Tests & Performance Analysis",
+      "text_21": "Consistent Results & Student Success",
+      "text_22": "\"Education is not just learning facts, it is training the mind to think.\"",
+      "image_23": "/assets/founder.jpg",
+      "text_24": "Director of BKG Classes",
+      "text_25": "Since 2002",
+      "text_26": "Mr. Hariom Gupta",
+      "text_27": "Director",
+      "text_28": "Why Choose",
+      "text_29": "BKG Classes",
+      "text_30": "One of the best coaching institutes in Khargone with expert teachers, smart learning methods, and consistent results.",
+      "list_31": [
+        {
+          "title": "Expert Faculty",
+          "desc": "IITians & experienced teachers"
+        },
+        {
+          "title": "Smart Study Material",
+          "desc": "Updated & comprehensive"
+        },
+        {
+          "title": "Regular Tests",
+          "desc": "Weekly & monthly assessments"
+        },
+        {
+          "title": "Online Classes",
+          "desc": "Learn from anywhere"
+        },
+        {
+          "title": "Doubt Sessions",
+          "desc": "One-on-one support"
+        },
+        {
+          "title": "Progress Tracking",
+          "desc": "Detailed performance reports"
+        }
+      ],
+      "text_32": "Classes We",
+      "text_33": "Offer",
+      "text_34": "Comprehensive coaching for school students and competitive exams",
+      "list_35": [
+        {
+          "class": "6th-8th",
+          "desc": "Foundation Building"
+        },
+        {
+          "class": "9th-10th",
+          "desc": "CBSE Preparation"
+        },
+        {
+          "class": "11th-12th",
+          "desc": "Science Stream"
+        },
+        {
+          "class": "JEE",
+          "desc": "IIT JEE Mains & Advanced"
+        },
+        {
+          "class": "NEET",
+          "desc": "Medical Entrance"
+        },
+        {
+          "class": "Foundation",
+          "desc": "Class 9-12 CBSE"
+        }
+      ],
+      "text_36": "📚",
+      "text_37": "Our",
+      "text_38": "Results",
+      "text_39": "Thousands of successful students are our biggest achievement",
+      "list_40": [
+        {
+          "number": "500+",
+          "label": "Students Selected"
+        },
+        {
+          "number": "95%",
+          "label": "Success Rate"
+        },
+        {
+          "number": "50+",
+          "label": "Top Rankers"
+        },
+        {
+          "number": "100%",
+          "label": "Student Satisfaction"
+        }
+      ],
+      "text_41": "Expert Mentors",
+      "text_42": "Our",
+      "text_43": "Faculty",
+      "text_44": "Learn from experienced teachers who focus on concept clarity, exam strategy, and personal guidance.",
+      "url_45": "/faculty",
+      "text_46": "View All Faculty",
+      "list_47": [
+        {
+          "name": "Hariom Gupta Sir",
+          "subject": "Physics ",
+          "exp": "25+ Years",
+          "image": "/assets/founder.jpg",
+          "focus": "JEE Foundation"
+        },
+        {
+          "name": "Vishal Yadav Sir",
+          "subject": "maths",
+          "exp": "10+ Years",
+          "image": "/assets/staff1.jpg",
+          "focus": "Numerical Practice"
+        },
+        {
+          "name": "Pranita Gupta Ma'am",
+          "subject": "Chemistry",
+          "exp": "8+ Years",
+          "image": "/assets/staff2.jpg",
+          "focus": "Board & NEET Prep"
+        },
+        {
+          "name": "Ankit Sir",
+          "subject": "Biology",
+          "exp": "9+ Years",
+          "image": "/assets/mam.jpg",
+          "focus": "Concept Diagrams"
+        }
+      ],
+      "text_48": "Student",
+      "text_49": "Feedback",
+      "text_50": "Hear what our students have to say about their journey at BKG Classes",
+      "list_51": [
+        {
+          "quote": "Best coaching in Khargone! My marks improved from 60% to 90% in just 6 months. The teachers are amazing.",
+          "name": "Rahul Sharma",
+          "class": "JEE Student"
+        },
+        {
+          "quote": "BKG Classes helped me crack NEET with a great rank. The study material and test series were extremely helpful.",
+          "name": "Priya Singh",
+          "class": "NEET Student"
+        },
+        {
+          "quote": "Excellent faculty and supportive environment. I scored 95% in my board exams thanks to BKG Classes.",
+          "name": "Amit Patel",
+          "class": "Class 12 Student"
+        }
+      ],
+      "text_52": "\"",
+      "text_53": "Start Your Success Journey",
+      "text_54": "Join thousands of successful students at BKG Classes",
+      "url_55": "https://wa.me/919876543210?text=Hello%20I%20want%20to%20know%20about%20admission",
+      "text_56": "Enroll Now",
+      "url_57": "tel:+919826763101",
+      "text_58": "Call Us"
+    }
+  },
+  "AboutUs": {
+    "title": "About Us",
+    "fields": {
+      "text_1": {
+        "label": "About Our Institute",
+        "kind": "text"
+      },
+      "text_2": {
+        "label": "About",
+        "kind": "text"
+      },
+      "text_3": {
+        "label": "BKG Classes",
+        "kind": "text"
+      },
+      "text_4": {
+        "label": "Shaping confident, disciplined, and future-ready students since 2",
+        "kind": "text"
+      },
+      "text_5": {
+        "label": "Welcome",
+        "kind": "text"
+      },
+      "text_6": {
+        "label": "Trusted coaching for school exams, JEE, and NEET.",
+        "kind": "text"
+      },
+      "text_7": {
+        "label": "BKG Classes is one of the most trusted coaching institutes in Kha",
+        "kind": "text"
+      },
+      "text_8": {
+        "label": "Our teaching approach combines clear classroom learning, smart st",
+        "kind": "text"
+      },
+      "list_9": {
+        "label": "approach",
+        "kind": "list"
+      },
+      "image_10": {
+        "label": "src: /assets/coaching.png",
+        "kind": "image"
+      },
+      "text_11": {
+        "label": "alt: Students learning at BKG Classes",
+        "kind": "text"
+      },
+      "text_12": {
+        "label": "25+",
+        "kind": "text"
+      },
+      "text_13": {
+        "label": "Years of Excellence",
+        "kind": "text"
+      },
+      "list_14": {
+        "label": "stats",
+        "kind": "list"
+      },
+      "text_15": {
+        "label": "Our Mission",
+        "kind": "text"
+      },
+      "text_16": {
+        "label": "To provide high-quality education that builds concepts, confidenc",
+        "kind": "text"
+      },
+      "text_17": {
+        "label": "Our Vision",
+        "kind": "text"
+      },
+      "text_18": {
+        "label": "To become the most trusted institute for school and competitive e",
+        "kind": "text"
+      },
+      "text_19": {
+        "label": "Why Students Choose Us",
+        "kind": "text"
+      },
+      "text_20": {
+        "label": "Professional guidance with personal attention.",
+        "kind": "text"
+      },
+      "list_21": {
+        "label": "strengths",
+        "kind": "list"
+      },
+      "text_22": {
+        "label": "Our Approach",
+        "kind": "text"
+      },
+      "text_23": {
+        "label": "Simple process. Strong results.",
+        "kind": "text"
+      },
+      "list_24": {
+        "label": "Cards",
+        "kind": "list"
+      },
+      "image_25": {
+        "label": "src: /assets/founder.jpg",
+        "kind": "image"
+      },
+      "text_26": {
+        "label": "alt: Founder of BKG Classes",
+        "kind": "text"
+      },
+      "text_27": {
+        "label": "Founder Message",
+        "kind": "text"
+      },
+      "text_28": {
+        "label": "At BKG Classes, we believe every student has potential. Our role ",
+        "kind": "text"
+      },
+      "text_29": {
+        "label": "Mr. Hariom Gupta",
+        "kind": "text"
+      },
+      "text_30": {
+        "label": "Founder, BKG Classes",
+        "kind": "text"
+      }
+    },
+    "defaults": {
+      "text_1": "About Our Institute",
+      "text_2": "About",
+      "text_3": "BKG Classes",
+      "text_4": "Shaping confident, disciplined, and future-ready students since 2002.",
+      "text_5": "Welcome",
+      "text_6": "Trusted coaching for school exams, JEE, and NEET.",
+      "text_7": "BKG Classes is one of the most trusted coaching institutes in Khargone. We help students build strong concepts, disciplined study habits, and the confidence needed to perform in exams.",
+      "text_8": "Our teaching approach combines clear classroom learning, smart study material, regular tests, and personal guidance for every student.",
+      "list_9": [
+        "Concept clarity before shortcuts",
+        "Weekly tests with performance review",
+        "Personal doubt support and mentoring",
+        "Exam-focused revision and practice"
+      ],
+      "image_10": "/assets/coaching.png",
+      "text_11": "Students learning at BKG Classes",
+      "text_12": "25+",
+      "text_13": "Years of Excellence",
+      "list_14": [
+        {
+          "number": "25+",
+          "label": "Years Experience"
+        },
+        {
+          "number": "5000+",
+          "label": "Students Mentored"
+        },
+        {
+          "number": "95%",
+          "label": "Success Rate"
+        },
+        {
+          "number": "50+",
+          "label": "Top Rankers"
+        }
+      ],
+      "text_15": "Our Mission",
+      "text_16": "To provide high-quality education that builds concepts, confidence, discipline, and exam readiness in every student.",
+      "text_17": "Our Vision",
+      "text_18": "To become the most trusted institute for school and competitive exam preparation by delivering consistent student success.",
+      "text_19": "Why Students Choose Us",
+      "text_20": "Professional guidance with personal attention.",
+      "list_21": [
+        {
+          "title": "Expert Faculty",
+          "text": "Experienced teachers who explain concepts with clarity."
+        },
+        {
+          "title": "Structured Material",
+          "text": "Updated notes, assignments, and exam-focused practice."
+        },
+        {
+          "title": "Regular Analysis",
+          "text": "Frequent tests with clear performance tracking."
+        },
+        {
+          "title": "Doubt Support",
+          "text": "Personal attention so students never feel stuck."
+        },
+        {
+          "title": "Result Focused",
+          "text": "Preparation designed around boards, JEE, and NEET goals."
+        },
+        {
+          "title": "Strong Foundation",
+          "text": "Concept building from school level to competitive exams."
+        }
+      ],
+      "text_22": "Our Approach",
+      "text_23": "Simple process. Strong results.",
+      "list_24": [
+        "Learn",
+        "Practice",
+        "Test",
+        "Improve"
+      ],
+      "image_25": "/assets/founder.jpg",
+      "text_26": "Founder of BKG Classes",
+      "text_27": "Founder Message",
+      "text_28": "At BKG Classes, we believe every student has potential. Our role is to guide them with the right strategy, discipline, and quality education so they can move toward success with confidence.",
+      "text_29": "Mr. Hariom Gupta",
+      "text_30": "Founder, BKG Classes"
+    }
+  },
+  "Faculty": {
+    "title": "Faculty",
+    "fields": {
+      "text_1": {
+        "label": "Our Faculty",
+        "kind": "text"
+      },
+      "text_2": {
+        "label": "Learn from teachers who make concepts clear.",
+        "kind": "text"
+      },
+      "text_3": {
+        "label": "Experienced mentors for school exams, JEE, NEET, and foundation l",
+        "kind": "text"
+      },
+      "text_4": {
+        "label": "Why Our Teachers Stand Out",
+        "kind": "text"
+      },
+      "text_5": {
+        "label": "Professional guidance with personal attention.",
+        "kind": "text"
+      },
+      "text_6": {
+        "label": "At BKG Classes, faculty members focus on clarity, consistency, an",
+        "kind": "text"
+      },
+      "image_7": {
+        "label": "src: /assets/founder.jpg",
+        "kind": "image"
+      },
+      "text_8": {
+        "label": "alt: Mr. Ajay Baghel",
+        "kind": "text"
+      },
+      "text_9": {
+        "label": "Director",
+        "kind": "text"
+      },
+      "text_10": {
+        "label": "Academic Leadership",
+        "kind": "text"
+      },
+      "text_11": {
+        "label": "Led by experienced mentoring and clear academic direction.",
+        "kind": "text"
+      },
+      "text_12": {
+        "label": "Our faculty team works with one goal: make every student stronger",
+        "kind": "text"
+      },
+      "list_13": {
+        "label": "Faculty statistics",
+        "kind": "list"
+      },
+      "text_14": {
+        "label": "Meet Our Teachers",
+        "kind": "text"
+      },
+      "text_15": {
+        "label": "Mentors who guide every student with clarity.",
+        "kind": "text"
+      },
+      "text_16": {
+        "label": "Our teachers combine subject expertise, exam strategy, and regula",
+        "kind": "text"
+      },
+      "list_17": {
+        "label": "Faculty profiles",
+        "kind": "list"
+      },
+      "text_18": {
+        "label": "Teaching focus",
+        "kind": "text"
+      },
+      "text_19": {
+        "label": "Teaching Quality",
+        "kind": "text"
+      },
+      "text_20": {
+        "label": "What students receive in every class.",
+        "kind": "text"
+      },
+      "list_21": {
+        "label": "Teaching strengths",
+        "kind": "list"
+      },
+      "text_22": {
+        "label": "Need Guidance?",
+        "kind": "text"
+      },
+      "text_23": {
+        "label": "Meet our faculty and choose the right preparation plan.",
+        "kind": "text"
+      },
+      "url_24": {
+        "label": "href: tel:+919826763101",
+        "kind": "url"
+      },
+      "text_25": {
+        "label": "Contact Us",
+        "kind": "text"
+      }
+    },
+    "defaults": {
+      "text_1": "Our Faculty",
+      "text_2": "Learn from teachers who make concepts clear.",
+      "text_3": "Experienced mentors for school exams, JEE, NEET, and foundation learning.",
+      "text_4": "Why Our Teachers Stand Out",
+      "text_5": "Professional guidance with personal attention.",
+      "text_6": "At BKG Classes, faculty members focus on clarity, consistency, and confidence. Students get structured classes, doubt support, exam strategy, and regular feedback.",
+      "image_7": "/assets/founder.jpg",
+      "text_8": "Mr. Ajay Baghel",
+      "text_9": "Director",
+      "text_10": "Academic Leadership",
+      "text_11": "Led by experienced mentoring and clear academic direction.",
+      "text_12": "Our faculty team works with one goal: make every student stronger in concepts, confidence, and exam discipline.",
+      "list_13": [
+        {
+          "value": "13+",
+          "label": "Years Experience"
+        },
+        {
+          "value": "4",
+          "label": "Core Subjects"
+        },
+        {
+          "value": "5000+",
+          "label": "Students Guided"
+        }
+      ],
+      "text_14": "Meet Our Teachers",
+      "text_15": "Mentors who guide every student with clarity.",
+      "text_16": "Our teachers combine subject expertise, exam strategy, and regular doubt support so students can learn with confidence.",
+      "list_17": [
+        {
+          "name": "Mr. Hariom Gupta",
+          "role": "Director & Physics Faculty",
+          "experience": "13+ Years",
+          "image": "/assets/founder.jpg",
+          "subjects": [
+            "Mathematics",
+            "JEE Foundation",
+            "Board Strategy"
+          ],
+          "bio": "Known for concept clarity, disciplined mentoring, and practical problem-solving methods."
+        },
+        {
+          "name": "Vishal Yadav Sir",
+          "role": "maths Faculty",
+          "experience": "10+ Years",
+          "image": "/assets/staff1.jpg",
+          "subjects": [
+            "Physics",
+            "Numericals",
+            "JEE/NEET Basics"
+          ],
+          "bio": "Helps students understand physics through examples, visualization, and regular practice."
+        },
+        {
+          "name": "Pranita Gupta Ma'am",
+          "role": "Chemistry Faculty",
+          "experience": "8+ Years",
+          "image": "/assets/staff2.jpg",
+          "subjects": [
+            "Chemistry",
+            "Reactions",
+            "Board Preparation"
+          ],
+          "bio": "Focuses on simple explanations, memory techniques, and exam-ready revision plans."
+        },
+        {
+          "name": "Ankit Sir",
+          "role": "Biology Faculty",
+          "experience": "9+ Years",
+          "image": "/assets/mam.jpg",
+          "subjects": [
+            "Biology",
+            "NEET Concepts",
+            "Diagrams"
+          ],
+          "bio": "Guides students with structured notes, diagrams, and repeated concept reinforcement."
+        }
+      ],
+      "text_18": "Teaching focus",
+      "text_19": "Teaching Quality",
+      "text_20": "What students receive in every class.",
+      "list_21": [
+        {
+          "title": "Concept First Teaching",
+          "text": "Every topic is taught from basics so students understand instead of memorizing blindly."
+        },
+        {
+          "title": "Performance Tracking",
+          "text": "Regular tests and progress reviews help students improve step by step."
+        },
+        {
+          "title": "Personal Guidance",
+          "text": "Faculty members support students with doubts, planning, revision, and motivation."
+        }
+      ],
+      "text_22": "Need Guidance?",
+      "text_23": "Meet our faculty and choose the right preparation plan.",
+      "url_24": "tel:+919826763101",
+      "text_25": "Contact Us"
+    }
+  },
+  "Results": {
+    "title": "Results",
+    "fields": {
+      "text_1": {
+        "label": "Our Results",
+        "kind": "text"
+      },
+      "text_2": {
+        "label": "Success that reflects consistent preparation.",
+        "kind": "text"
+      },
+      "text_3": {
+        "label": "Student achievements built through concept clarity, regular tests",
+        "kind": "text"
+      },
+      "list_4": {
+        "label": "stats",
+        "kind": "list"
+      },
+      "text_5": {
+        "label": "Top Performers",
+        "kind": "text"
+      },
+      "text_6": {
+        "label": "Our students, our pride.",
+        "kind": "text"
+      },
+      "text_7": {
+        "label": "Every result is a story of discipline, practice, and the right me",
+        "kind": "text"
+      },
+      "list_8": {
+        "label": "toppers",
+        "kind": "list"
+      },
+      "text_9": {
+        "label": "Result Strategy",
+        "kind": "text"
+      },
+      "text_10": {
+        "label": "How BKG Classes improves performance.",
+        "kind": "text"
+      },
+      "text_11": {
+        "label": "Our result system is simple: strong concepts, regular practice, h",
+        "kind": "text"
+      },
+      "list_12": {
+        "label": "achievements",
+        "kind": "list"
+      },
+      "text_13": {
+        "label": "Next Success Story",
+        "kind": "text"
+      },
+      "text_14": {
+        "label": "Be the next topper at BKG Classes.",
+        "kind": "text"
+      },
+      "text_15": {
+        "label": "Join focused batches for boards, JEE, NEET, and foundation course",
+        "kind": "text"
+      },
+      "url_16": {
+        "label": "href: https://wa.me/919826763101?text=Hello%20I%20want%20to%20enroll",
+        "kind": "url"
+      },
+      "text_17": {
+        "label": "Join Now",
+        "kind": "text"
+      }
+    },
+    "defaults": {
+      "text_1": "Our Results",
+      "text_2": "Success that reflects consistent preparation.",
+      "text_3": "Student achievements built through concept clarity, regular tests, and personal guidance.",
+      "list_4": [
+        {
+          "value": "500+",
+          "label": "Students Selected"
+        },
+        {
+          "value": "95%",
+          "label": "Success Rate"
+        },
+        {
+          "value": "50+",
+          "label": "Top Rankers"
+        },
+        {
+          "value": "25+",
+          "label": "Years of Results"
+        }
+      ],
+      "text_5": "Top Performers",
+      "text_6": "Our students, our pride.",
+      "text_7": "Every result is a story of discipline, practice, and the right mentoring.",
+      "list_8": [
+        {
+          "name": "Rahul Sharma",
+          "course": "JEE Foundation",
+          "score": "95%",
+          "image": "/assets/toppers.png"
+        },
+        {
+          "name": "Priya Singh",
+          "course": "NEET Preparation",
+          "score": "685/720",
+          "image": "/assets/toppers.png"
+        },
+        {
+          "name": "Amit Patel",
+          "course": "Class 12 Boards",
+          "score": "90%",
+          "image": "/assets/toppers.png"
+        }
+      ],
+      "text_9": "Result Strategy",
+      "text_10": "How BKG Classes improves performance.",
+      "text_11": "Our result system is simple: strong concepts, regular practice, honest analysis, and timely doubt support.",
+      "list_12": [
+        "Consistent board exam improvement",
+        "Regular test series and analysis",
+        "Focused JEE and NEET preparation",
+        "Personal mentoring for every student"
+      ],
+      "text_13": "Next Success Story",
+      "text_14": "Be the next topper at BKG Classes.",
+      "text_15": "Join focused batches for boards, JEE, NEET, and foundation courses.",
+      "url_16": "https://wa.me/919826763101?text=Hello%20I%20want%20to%20enroll",
+      "text_17": "Join Now"
+    }
+  },
+  "ContactUs": {
+    "title": "Contact Details",
+    "fields": {
+      "text_1": {
+        "label": "Admissions and enquiries",
+        "kind": "text"
+      },
+      "text_2": {
+        "label": "Let us help you choose the right course.",
+        "kind": "text"
+      },
+      "text_3": {
+        "label": "Connect with BKG Classes for admissions, course guidance, class s",
+        "kind": "text"
+      },
+      "url_4": {
+        "label": "href: tel:9826763101",
+        "kind": "url"
+      },
+      "text_5": {
+        "label": "Call 098267 63101",
+        "kind": "text"
+      },
+      "url_6": {
+        "label": "href: https://www.google.com/maps?q=BKG+Classes+Khargone+Madhya+Pradesh",
+        "kind": "url"
+      },
+      "text_7": {
+        "label": "Get Directions",
+        "kind": "text"
+      },
+      "list_8": {
+        "label": "contact Cards",
+        "kind": "list"
+      },
+      "text_9": {
+        "label": "Student support",
+        "kind": "text"
+      },
+      "text_10": {
+        "label": "Get clear answers before you enrol.",
+        "kind": "text"
+      },
+      "text_11": {
+        "label": "For quick help, contact the office directly by phone or email. Ou",
+        "kind": "text"
+      },
+      "list_12": {
+        "label": "support Items",
+        "kind": "list"
+      },
+      "text_13": {
+        "label": "title: BKG International School Map",
+        "kind": "text"
+      },
+      "image_14": {
+        "label": "src: https://www.google.com/maps?q=BKG+Classes+Khargone+Madhya+Pradesh",
+        "kind": "image"
+      }
+    },
+    "defaults": {
+      "text_1": "Admissions and enquiries",
+      "text_2": "Let us help you choose the right course.",
+      "text_3": "Connect with BKG Classes for admissions, course guidance, class schedules, and campus visits. Our team will help you with clear, practical information.",
+      "url_4": "tel:9826763101",
+      "text_5": "Call 098267 63101",
+      "url_6": "https://www.google.com/maps?q=BKG+Classes+Khargone+Madhya+Pradesh",
+      "text_7": "Get Directions",
+      "list_8": [
+        {
+          "title": "Visit Campus",
+          "text": "BKG International School, Khargone - Sanawad Road, Fata, Bid, Madhya Pradesh 451001",
+          "href": "https://www.google.com/maps?q=BKG+Classes+Khargone+Madhya+Pradesh",
+          "action": "Open map"
+        },
+        {
+          "title": "Admissions Office",
+          "text": "Speak directly with our team at 098267 63101",
+          "href": "tel:9826763101",
+          "action": "Call now"
+        },
+        {
+          "title": "Email Support",
+          "text": "Send your enquiry to info@bkgis.in",
+          "href": "mailto:info@bkgis.in",
+          "action": "Send email"
+        },
+        {
+          "title": "Working Hours",
+          "text": "Monday to Saturday, 8:00 AM - 4:00 PM"
+        }
+      ],
+      "text_9": "Student support",
+      "text_10": "Get clear answers before you enrol.",
+      "text_11": "For quick help, contact the office directly by phone or email. Our team can guide you through admissions, course selection, and visit planning.",
+      "list_12": [
+        {
+          "title": "Admission Counselling",
+          "text": "Discuss classes, eligibility, batches, fees, and the best learning path for your child."
+        },
+        {
+          "title": "Course Information",
+          "text": "Get details about board preparation, foundation courses, study plans, and tests."
+        },
+        {
+          "title": "Fast Assistance",
+          "text": "Call during office hours for urgent queries, or email your details for a callback."
+        }
+      ],
+      "text_13": "BKG International School Map",
+      "image_14": "https://www.google.com/maps?q=BKG+Classes+Khargone+Madhya+Pradesh&output=embed"
+    }
+  },
+  "Courses": {
+    "title": "Courses",
+    "fields": {
+      "text_1": {
+        "label": "Courses at BKG Classes",
+        "kind": "text"
+      },
+      "text_2": {
+        "label": "Choose the right course for your success.",
+        "kind": "text"
+      },
+      "text_3": {
+        "label": "Professional coaching for school exams, JEE, NEET, and foundation",
+        "kind": "text"
+      },
+      "text_4": {
+        "label": "Our Programs",
+        "kind": "text"
+      },
+      "text_5": {
+        "label": "Focused preparation for every stage.",
+        "kind": "text"
+      },
+      "text_6": {
+        "label": "Each course is designed with clear lectures, practice sheets, tes",
+        "kind": "text"
+      },
+      "text_7": {
+        "label": "Loading courses...",
+        "kind": "text"
+      },
+      "text_8": {
+        "label": "Courses are temporarily unavailable. Please try again or call our",
+        "kind": "text"
+      },
+      "text_9": {
+        "label": "Try again",
+        "kind": "text"
+      },
+      "text_10": {
+        "label": "Course details will be published soon. Please contact us for curr",
+        "kind": "text"
+      },
+      "text_11": {
+        "label": "Enroll Now",
+        "kind": "text"
+      },
+      "list_12": {
+        "label": "highlights",
+        "kind": "list"
+      },
+      "text_13": {
+        "label": "Admission Open",
+        "kind": "text"
+      },
+      "text_14": {
+        "label": "Start your journey with BKG Classes.",
+        "kind": "text"
+      },
+      "text_15": {
+        "label": "Talk to our team and select the best course for your goal.",
+        "kind": "text"
+      },
+      "url_16": {
+        "label": "href: tel:+919826763101",
+        "kind": "url"
+      },
+      "text_17": {
+        "label": "Call Us",
+        "kind": "text"
+      },
+      "whatsapp": {
+        "label": "Course enquiry WhatsApp link",
+        "kind": "url"
+      }
+    },
+    "defaults": {
+      "text_1": "Courses at BKG Classes",
+      "text_2": "Choose the right course for your success.",
+      "text_3": "Professional coaching for school exams, JEE, NEET, and foundation learning.",
+      "text_4": "Our Programs",
+      "text_5": "Focused preparation for every stage.",
+      "text_6": "Each course is designed with clear lectures, practice sheets, tests, and doubt support.",
+      "text_7": "Loading courses...",
+      "text_8": "Courses are temporarily unavailable. Please try again or call our admissions office.",
+      "text_9": "Try again",
+      "text_10": "Course details will be published soon. Please contact us for current programs.",
+      "text_11": "Enroll Now",
+      "list_12": [
+        {
+          "title": "Regular Schedule",
+          "text": "Structured classes and revision slots."
+        },
+        {
+          "title": "Updated Material",
+          "text": "Notes and worksheets aligned with exams."
+        },
+        {
+          "title": "Mentor Support",
+          "text": "Personal guidance for better consistency."
+        }
+      ],
+      "text_13": "Admission Open",
+      "text_14": "Start your journey with BKG Classes.",
+      "text_15": "Talk to our team and select the best course for your goal.",
+      "url_16": "tel:+919826763101",
+      "text_17": "Call Us",
+      "whatsapp": "https://wa.me/919826763101"
+    }
+  },
+  "Navbar": {
+    "title": "Navigation & Logo",
+    "fields": {
+      "image_1": {
+        "label": "src: /assets/logo.png",
+        "kind": "image"
+      },
+      "text_2": {
+        "label": "alt: BKG Classes",
+        "kind": "text"
+      },
+      "text_3": {
+        "label": "BKG Classes",
+        "kind": "text"
+      },
+      "text_4": {
+        "label": "Best Coaching in Khargone",
+        "kind": "text"
+      },
+      "list_5": {
+        "label": "links",
+        "kind": "list"
+      },
+      "url_6": {
+        "label": "href: https://wa.me/919876543210?text=Hello%20I%20want%20to%20know%20ab",
+        "kind": "url"
+      },
+      "text_7": {
+        "label": "Enroll Now",
+        "kind": "text"
+      },
+      "list_8": {
+        "label": "links",
+        "kind": "list"
+      },
+      "text_9": {
+        "label": "Enroll Now",
+        "kind": "text"
+      }
+    },
+    "defaults": {
+      "image_1": "/assets/logo.png",
+      "text_2": "BKG Classes",
+      "text_3": "BKG Classes",
+      "text_4": "Best Coaching in Khargone",
+      "list_5": [
+        {
+          "to": "/",
+          "label": "Home",
+          "end": true
+        },
+        {
+          "to": "/about",
+          "label": "About"
+        },
+        {
+          "to": "/courses",
+          "label": "Courses"
+        },
+        {
+          "to": "/results",
+          "label": "Results"
+        },
+        {
+          "to": "/faculty",
+          "label": "Faculty"
+        },
+        {
+          "to": "/contact",
+          "label": "Contact"
+        }
+      ],
+      "url_6": "https://wa.me/919876543210?text=Hello%20I%20want%20to%20know%20about%20admission",
+      "text_7": "Enroll Now",
+      "list_8": [
+        {
+          "to": "/",
+          "label": "Home",
+          "end": true
+        },
+        {
+          "to": "/about",
+          "label": "About"
+        },
+        {
+          "to": "/courses",
+          "label": "Courses"
+        },
+        {
+          "to": "/results",
+          "label": "Results"
+        },
+        {
+          "to": "/faculty",
+          "label": "Faculty"
+        },
+        {
+          "to": "/contact",
+          "label": "Contact"
+        }
+      ],
+      "text_9": "Enroll Now"
+    }
+  },
+  "Footer": {
+    "title": "Footer & Social Links",
+    "fields": {
+      "text_1": {
+        "label": "BKG Classes",
+        "kind": "text"
+      },
+      "text_2": {
+        "label": "Best Coaching in Khargone",
+        "kind": "text"
+      },
+      "text_3": {
+        "label": "Since 2002, BKG Classes has helped students learn better and perf",
+        "kind": "text"
+      },
+      "text_4": {
+        "label": "Expert Faculty",
+        "kind": "text"
+      },
+      "text_5": {
+        "label": "Regular Tests",
+        "kind": "text"
+      },
+      "text_6": {
+        "label": "Personal Guidance",
+        "kind": "text"
+      },
+      "text_7": {
+        "label": "Contact Us",
+        "kind": "text"
+      },
+      "url_8": {
+        "label": "href: https://www.google.com/maps?q=BKG+Classes+Khargone+Madhya+Pradesh",
+        "kind": "url"
+      },
+      "text_9": {
+        "label": "BKG Classes, Khargone, Madhya Pradesh",
+        "kind": "text"
+      },
+      "url_10": {
+        "label": "href: tel:9826763101",
+        "kind": "url"
+      },
+      "text_11": {
+        "label": "098267 63101",
+        "kind": "text"
+      },
+      "url_12": {
+        "label": "href: mailto:info@bkgis.in",
+        "kind": "url"
+      },
+      "text_13": {
+        "label": "info@bkgis.in",
+        "kind": "text"
+      },
+      "text_14": {
+        "label": "Stay Connected",
+        "kind": "text"
+      },
+      "text_15": {
+        "label": "Follow updates and announcements.",
+        "kind": "text"
+      },
+      "url_16": {
+        "label": "href: https://facebook.com",
+        "kind": "url"
+      },
+      "url_17": {
+        "label": "href: https://youtube.com",
+        "kind": "url"
+      },
+      "url_18": {
+        "label": "href: https://instagram.com",
+        "kind": "url"
+      },
+      "text_19": {
+        "label": "©",
+        "kind": "text"
+      },
+      "text_20": {
+        "label": "BKG Classes",
+        "kind": "text"
+      },
+      "text_21": {
+        "label": "| Shaping Futures with Excellence",
+        "kind": "text"
+      }
+    },
+    "defaults": {
+      "text_1": "BKG Classes",
+      "text_2": "Best Coaching in Khargone",
+      "text_3": "Since 2002, BKG Classes has helped students learn better and perform with confidence.",
+      "text_4": "Expert Faculty",
+      "text_5": "Regular Tests",
+      "text_6": "Personal Guidance",
+      "text_7": "Contact Us",
+      "url_8": "https://www.google.com/maps?q=BKG+Classes+Khargone+Madhya+Pradesh",
+      "text_9": "BKG Classes, Khargone, Madhya Pradesh",
+      "url_10": "tel:9826763101",
+      "text_11": "098267 63101",
+      "url_12": "mailto:info@bkgis.in",
+      "text_13": "info@bkgis.in",
+      "text_14": "Stay Connected",
+      "text_15": "Follow updates and announcements.",
+      "url_16": "https://facebook.com",
+      "url_17": "https://youtube.com",
+      "url_18": "https://instagram.com",
+      "text_19": "©",
+      "text_20": "BKG Classes",
+      "text_21": "| Shaping Futures with Excellence"
+    }
+  },
+  "Gallery": {
+    "title": "Gallery",
+    "fields": {
+      "title": {
+        "label": "Section heading",
+        "kind": "text"
+      },
+      "description": {
+        "label": "Introduction",
+        "kind": "text"
+      },
+      "images": {
+        "label": "Gallery photos",
+        "kind": "list"
+      }
+    },
+    "defaults": {
+      "title": "Campus Gallery",
+      "description": "A glimpse of learning at BKG Classes.",
+      "images": [
+        {
+          "image": "/assets/school_image.jpg",
+          "caption": "Our campus"
+        }
+      ]
+    }
+  },
+  "Enquiry": {
+    "title": "Enquiry Form",
+    "fields": {
+      "title": {
+        "label": "Form heading",
+        "kind": "text"
+      },
+      "description": {
+        "label": "Form introduction",
+        "kind": "text"
+      },
+      "button": {
+        "label": "Submit button",
+        "kind": "text"
+      },
+      "success": {
+        "label": "Success message",
+        "kind": "text"
+      }
+    },
+    "defaults": {
+      "title": "Request a callback",
+      "description": "Leave your details and our team will help you.",
+      "button": "Send enquiry",
+      "success": "Thank you. Our team will contact you soon."
+    }
+  }
+}
