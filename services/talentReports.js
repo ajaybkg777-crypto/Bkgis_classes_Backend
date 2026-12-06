@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { registrationFee } from '../config/talentFee.js';
 import PDFDocument from 'pdfkit';
 import JSZip from 'jszip';
 import { existsSync } from 'node:fs';
@@ -7,7 +8,7 @@ import { TALENT_CLASSES } from '../models/TalentExam.js';
 const navy='173B63',gold='BD943A',light='EEF3F8';
 const localDate=value=>value?new Date(new Date(value).getTime()+330*60000):null;
 export const exportHeaders=['Serial Number','Registration ID','Student Name',"Father's Name","Mother's Name",'Class','School Name','Board','Mobile Number','Parent Mobile Number','Email','District','Registration Date (IST)','Registration Status','Payment Amount (INR)','Payment Method','Transaction ID','Payment Status','Payment Date (IST)','Gross Collected (INR)','Refunded Amount (INR)','Net Revenue (INR)'];
-function rowValues(reg,index){const p=reg.profile,payment=reg.currentPaymentId;return[index+1,reg.registrationId,p.name,p.fatherName,p.motherName,p.className,p.schoolName,p.board,p.mobile,p.parentMobile,p.email,p.district,localDate(reg.createdAt),reg.registrationStatus,reg.amountPaise/100,payment?.method||'',payment?.gatewayPaymentId||'',reg.paymentStatus,localDate(payment?.paidAt||payment?.gatewayCreatedAt||payment?.verifiedAt),(reg.grossPaise||0)/100,(reg.refundedPaise||0)/100,(reg.netPaise||0)/100];}
+function rowValues(reg,index){const p=reg.profile,payment=reg.currentPaymentId;return[index+1,reg.registrationId,p.name,p.fatherName,p.motherName,p.className,p.schoolName,p.board,p.mobile,p.parentMobile,p.email,p.district,localDate(reg.createdAt),reg.registrationStatus,registrationFee(reg)/100,payment?.method||'',payment?.gatewayPaymentId||'',reg.paymentStatus,localDate(payment?.paidAt||payment?.gatewayCreatedAt||payment?.verifiedAt),(reg.grossPaise||0)/100,(reg.refundedPaise||0)/100,(reg.netPaise||0)/100];}
 function makeSheet(workbook,name,headers){
   const sheet=workbook.addWorksheet(name,{views:[{showGridLines:false,state:'frozen',ySplit:6,xSplit:3}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.25,right:.25,top:.25,bottom:.25,header:.1,footer:.1},printTitlesRow:'1:6'}});
   sheet.getColumn(1).width=2;
@@ -68,7 +69,7 @@ export async function talentReceipt(reg,settings){
     const schoolName=settings.schoolName||'BKG International School, Khargone';let brandSize=18;doc.fontSize(brandSize);while(doc.heightOfString(schoolName,{width:425})>55&&brandSize>10)doc.fontSize(--brandSize);
     doc.fillColor('#FFFFFF').text(schoolName,120,34,{width:425});doc.fontSize(11).text('BKG TALENT SEARCH EXAMINATION',120,107,{width:425});
     doc.fillColor('#173B63').fontSize(22).text('Registration confirmed',48,174);doc.fillColor('#607087').fontSize(10).text('Verified registration receipt',48,211);
-    doc.roundedRect(48,244,499,67,9).fill('#EEF5F0');doc.fillColor('#23623D').fontSize(11).text('PAYMENT SUCCESS',66,256);doc.fontSize(22).text('INR 100.00',66,276);doc.fontSize(10).text(reg.registrationId,330,268,{width:200,align:'right'});
+    doc.roundedRect(48,244,499,67,9).fill('#EEF5F0');doc.fillColor('#23623D').fontSize(11).text('PAYMENT SUCCESS',66,256);doc.fontSize(22).text('INR '+(registrationFee(reg)/100).toFixed(2),66,276);doc.fontSize(10).text(reg.registrationId,330,268,{width:200,align:'right'});
     let y=340;const p=reg.profile,payment=reg.currentPaymentId;
     const rows=[['Registration number',reg.registrationId],['Student name',p.name],["Father's name",p.fatherName],['Class',p.className],['School name',p.schoolName],['Payment transaction ID',payment.gatewayPaymentId],['Payment method',payment.method||'Online'],['Registration date',new Date(reg.createdAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST'],['Payment verified at',new Date(payment.paidAt||payment.verifiedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST']];
     function ensureSpace(height){if(y+height>710){doc.addPage();doc.fillColor('#173B63').fontSize(14).text('Registration receipt - '+reg.registrationId,48,48,{width:499});y=100;}}

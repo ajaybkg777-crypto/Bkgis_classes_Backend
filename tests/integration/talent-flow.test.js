@@ -43,10 +43,18 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
   await t.test('settings are editable but opening registration validates prerequisites and CSRF',async()=>{
     assert.equal((await submit()).status,409);assert.equal((await admin.put('/api/v1/admin/talent/settings').set('Origin',adminOrigin).send({})).status,403);
     let settings=(await admin.get('/api/v1/admin/talent/settings')).body.data.settings;
-    const held=await adminWrite('put','settings',{settings:{registrationOpen:true,paymentHold:true},version:settings.version});assert.equal(held.status,200,JSON.stringify(held.body));
+    const held=await adminWrite('put','settings',{settings:{registrationOpen:true,paymentHold:true,feePaise:10000},version:settings.version});assert.equal(held.status,200,JSON.stringify(held.body));
     config.talent.keyId='';
     assert.equal((await publicClient.get('/api/v1/public/talent/settings')).body.data.acceptingRegistrations,true);
     assert.equal((await adminWrite('put','settings',{settings:{paymentHold:false},version:held.body.data.settings.version})).status,400);
+  });
+  await t.test('admin fee changes are versioned and validate money input',async()=>{
+    const before=(await admin.get('/api/v1/admin/talent/settings')).body.data.settings;
+    assert.equal((await adminWrite('patch','settings/fee',{feePaise:1,version:before.version})).status,400);
+    const changed=await adminWrite('patch','settings/fee',{feePaise:100,version:before.version});assert.equal(changed.status,200,JSON.stringify(changed.body));
+    assert.equal((await publicClient.get('/api/v1/public/talent/settings')).body.data.settings.feePaise,100);
+    assert.equal((await adminWrite('patch','settings/fee',{feePaise:10000,version:before.version})).status,409);
+    assert.equal((await adminWrite('patch','settings/fee',{feePaise:10000,version:changed.body.data.settings.version})).status,200);
   });
   await t.test('student form persists once, private documents are encrypted and duplicate records are blocked',async()=>{
     assert.equal((await submit({...profile,mobile:'123'})).status,400);
@@ -154,4 +162,24 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     const oldToken=token,oldId=id,oldKey=idempotency;token=randomBytes(32).toString('base64url');idempotency=randomUUID();await TalentSettings.updateOne({key:'talent-search'},{$set:{requireAdditionalDocument:true}});const response=await submit({...profile,name:'Another integration student',parentMobile:'9123456789'},token,idempotency,null);assert.equal(response.status,201,JSON.stringify(response.body));assert.deepEqual(response.body.data.registration.documents,[]);id=response.body.data.registration.registrationId;simulateOrderTimeout=true;
     assert.equal((await pub('post','/order')).status,500);const before=createCalls;assert.equal((await pub('post','/order')).status,200);assert.equal(createCalls,before);token=oldToken;id=oldId;idempotency=oldKey;
   });
+  await t.test('new fees preserve existing orders and support INR 1 capture and refund',async()=>{
+    const before=(await admin.get('/api/v1/admin/talent/settings')).body.data.settings;
+    assert.equal((await adminWrite('patch','settings/fee',{feePaise:100,version:before.version})).status,200);
+    const created=await submit({...profile,name:'One Rupee Student'},randomBytes(32).toString('base64url'),randomUUID(),null);
+    assert.equal(created.status,201,JSON.stringify(created.body));assert.equal(created.body.data.registration.amountPaise,100);
+    const fresh=await TalentRegistration.findOne({registrationId:created.body.data.registration.registrationId});
+    const {ensureTalentOrder,syncTalentPayment}=await import('../../services/talentPayments.js');
+    const order=await ensureTalentOrder(fresh._id,gateway);assert.equal(order.amount,100);
+    const current=(await admin.get('/api/v1/admin/talent/settings')).body.data.settings;
+    assert.equal((await adminWrite('patch','settings/fee',{feePaise:10000,version:current.version})).status,200);
+    assert.equal((await ensureTalentOrder(fresh._id,gateway)).amount,100);
+    const item=payment('captured',{order_id:order.id,amount:100});
+    await syncTalentPayment(item.id,gateway,'reconcile',fresh._id);
+    assert.equal((await TalentRegistration.findById(fresh._id)).paymentStatus,'PAYMENT_SUCCESS');
+    payments.set(item.id,{...item,status:'refunded',amount_refunded:100});
+    await syncTalentPayment(item.id,gateway,'reconcile',fresh._id);
+    assert.equal((await TalentRegistration.findById(fresh._id)).paymentStatus,'PAYMENT_REFUNDED');
+    assert.equal((await TalentPayment.findOne({gatewayPaymentId:item.id})).amountPaise,100);
+  });
+
 });

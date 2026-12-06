@@ -1,3 +1,4 @@
+import { validTalentFee } from '../config/talentFee.js';
 import { createHash } from 'node:crypto';
 import { fail } from '../middleware/auth.js';
 import { TALENT_CLASSES } from '../models/TalentExam.js';
@@ -30,10 +31,11 @@ export function settingsInput(body){
   const strings={title:180,schoolName:180,introduction:10000,objectives:10000,eligibility:10000,pattern:10000,instructions:10000,contactPhone:20,contactEmail:254,contactAddress:1000,additionalDocumentLabel:180};
   strings.examinationCentre=1000;
   const dates=['registrationOpensAt','registrationClosesAt','examDate','reportingTime'],booleans=['registrationOpen','requireAdditionalDocument','paymentHold'];
-  const allowed=[...Object.keys(strings),...dates,...booleans,'classes','syllabus','importantDates'];
+  const allowed=[...Object.keys(strings),...dates,...booleans,'classes','syllabus','importantDates','feePaise'];
   if(!body||Array.isArray(body)||typeof body!=='object'||Object.keys(body).some(k=>!allowed.includes(k)))throw fail(400,'INVALID_SETTINGS','Invalid exam settings');
   const out={};for(const[key,value]of Object.entries(body)){
-    if(key in strings){if(typeof value!=='string'||value.length>strings[key]||(['title','schoolName'].includes(key)&&!value.trim()))throw fail(400,'INVALID_SETTINGS','Invalid '+key);out[key]=value.trim();}
+    if(key==='feePaise'){if(!validTalentFee(value))throw fail(400,'INVALID_SETTINGS','Registration fee must be an integer amount from 100 to 10000000 paise (INR 1 to 100000)');out[key]=value;}
+    else if(key in strings){if(typeof value!=='string'||value.length>strings[key]||(['title','schoolName'].includes(key)&&!value.trim()))throw fail(400,'INVALID_SETTINGS','Invalid '+key);out[key]=value.trim();}
     else if(dates.includes(key)){if(value!==null&&(typeof value!=='string'||!Number.isFinite(new Date(value).getTime())))throw fail(400,'INVALID_SETTINGS','Invalid date');out[key]=value?new Date(value):null;}
     else if(booleans.includes(key)){if(typeof value!=='boolean')throw fail(400,'INVALID_SETTINGS','Invalid option');out[key]=value;}
     else if(key==='classes'){if(!Array.isArray(value)||!value.length||new Set(value).size!==value.length||value.some(c=>!TALENT_CLASSES.includes(c)))throw fail(400,'INVALID_SETTINGS','Select eligible classes');out[key]=value;}

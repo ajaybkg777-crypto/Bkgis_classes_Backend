@@ -1,3 +1,4 @@
+import { settingsFee,registrationFee,DEFAULT_TALENT_FEE } from '../config/talentFee.js';
 import express,{ Router } from 'express';
 import multer from 'multer';
 import mongoose from 'mongoose';
@@ -5,7 +6,7 @@ import { rateLimit } from 'express-rate-limit';
 import { randomUUID,randomBytes } from 'node:crypto';
 import { Student } from '../models/Institute.js';
 import { AuditLog } from '../models/Content.js';
-import { TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery,TALENT_FEE,PAYMENT_STATUSES,TALENT_CLASSES } from '../models/TalentExam.js';
+import { TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery,PAYMENT_STATUSES,TALENT_CLASSES } from '../models/TalentExam.js';
 import { requireAuth,requireOrigin,requireCsrf,fail } from '../middleware/auth.js';
 import { validateProfile,fingerprint,normalizeName,tokenHash,validToken,settingsInput } from '../services/talentValidation.js';
 import { gatewayReady,razorpayGateway,signatureMatches } from '../services/talentGateway.js';
@@ -29,6 +30,7 @@ export async function initializeTalent(){
   await TalentSettings.updateOne({key:'talent-search'},{$setOnInsert:{key:'talent-search'}},{upsert:true});
   await TalentSettings.updateOne(serverFilter({key:'talent-search',paymentHold:{$exists:false}}),{$set:{paymentHold:true}});
   await TalentSettings.updateOne({key:'talent-search'},{$set:{examinationMode:'OFFLINE'}});
+  await TalentSettings.updateOne(serverFilter({key:'talent-search',feePaise:{$exists:false}}),{$set:{feePaise:DEFAULT_TALENT_FEE},$inc:{version:1}});
 }
 export function canRegister(settings,config,now=new Date()){
   return /^[a-f0-9]{64}$/i.test(config.fileKey||'')&&settings.registrationOpen&&(!settings.registrationOpensAt||settings.registrationOpensAt<=now)&&(!settings.registrationClosesAt||settings.registrationClosesAt>=now);
@@ -36,7 +38,7 @@ export function canRegister(settings,config,now=new Date()){
 export const canPay=(settings,config)=>settings?.paymentHold===false&&talentReady(config);
 export function publicTalentRecord(reg){
   const row=reg.toObject?reg.toObject():reg;
-  return {registrationId:row.registrationId,profile:row.profile,registrationStatus:row.registrationStatus,paymentStatus:row.paymentStatus,amountPaise:row.amountPaise,currency:row.currency,createdAt:row.createdAt,confirmedAt:row.confirmedAt,refundAmountPaise:row.refundAmountPaise,revision:row.revision,requiresReview:row.requiresReview,
+  return {registrationId:row.registrationId,profile:row.profile,registrationStatus:row.registrationStatus,paymentStatus:row.paymentStatus,amountPaise:registrationFee(row),currency:row.currency,createdAt:row.createdAt,confirmedAt:row.confirmedAt,refundAmountPaise:row.refundAmountPaise,revision:row.revision,requiresReview:row.requiresReview,
     payment:row.currentPaymentId&&typeof row.currentPaymentId==='object'&&row.currentPaymentId.gatewayPaymentId?{transactionId:row.currentPaymentId.gatewayPaymentId,method:row.currentPaymentId.method,status:row.currentPaymentId.status,verifiedAt:row.currentPaymentId.paidAt||row.currentPaymentId.verifiedAt}:null,
     documents:row.documents.map(({id,type,mime,name,size})=>({id,type,mime,name,size})),orderState:row.orderState};
 }
@@ -52,7 +54,7 @@ export function talentPublicRoutes(config,databaseReady){
   router.get('/settings',async(_req,res)=>{
     const settings=await TalentSettings.findOne({key:'talent-search'}).select('-updatedBy -__v').lean();
     if(!settings)throw fail(503,'EXAM_UNAVAILABLE','Examination information is unavailable');
-    res.json({data:{settings:{...settings,_id:undefined,feePaise:TALENT_FEE,currency:'INR'},acceptingRegistrations:canRegister(settings,settingsConfig),paymentConfigured:gatewayReady(settingsConfig)}});
+    res.json({data:{settings:{...settings,_id:undefined,feePaise:settingsFee(settings),currency:'INR'},acceptingRegistrations:canRegister(settings,settingsConfig),paymentConfigured:gatewayReady(settingsConfig)}});
   });
   router.post('/login',requireOrigin(config.origins),limit(10),async(req,res)=>{
     const {registrationId,password}=req.body||{};
@@ -90,7 +92,7 @@ export function talentPublicRoutes(config,databaseReady){
     try{
       await session.withTransaction(async()=>{
         const [student]=await Student.create([{name:profile.name,email:profile.email,mobile:profile.mobile,source:'talent',status:'inactive'}],{session});
-        [result]=await TalentRegistration.create([{registrationId:'BKG-TSE-'+randomBytes(7).toString('hex').toUpperCase(),studentId:student._id,profile,fingerprint:fingerprint(profile),nameKey:normalizeName(profile.name),schoolKey:normalizeName(profile.schoolName),accessTokenHash:tokenHash(token),passwordHash:issued.passwordHash,credentialCiphertext:issued.credentialCiphertext,idempotencyKey,documents,consentAt:new Date()}],{session});
+        [result]=await TalentRegistration.create([{registrationId:'BKG-TSE-'+randomBytes(7).toString('hex').toUpperCase(),studentId:student._id,amountPaise:settingsFee(settings),profile,fingerprint:fingerprint(profile),nameKey:normalizeName(profile.name),schoolKey:normalizeName(profile.schoolName),accessTokenHash:tokenHash(token),passwordHash:issued.passwordHash,credentialCiphertext:issued.credentialCiphertext,idempotencyKey,documents,consentAt:new Date()}],{session});
         await TalentDelivery.create([{key:result.id+':credentials:email',registrationId:result._id,channel:'email',purpose:'credentials'}],{session});
         await AuditLog.create([{action:'talent-form-submitted',resource:'talent-exam',recordId:result.registrationId}],{session});
       });
@@ -120,7 +122,7 @@ export function talentPublicRoutes(config,databaseReady){
     const settings=await TalentSettings.findOne({key:'talent-search'});
     if(!canPay(settings,settingsConfig))throw fail(409,'PAYMENT_ON_HOLD','Online payments are currently on hold. Your registration is saved; return using your private link when payments open');
     const order=await ensureTalentOrder(req.registration._id,gateway);
-    res.json({data:{order:{id:order.id,order_id:order.id,amount:TALENT_FEE,currency:'INR'},keyId:settingsConfig.keyId,schoolName:settings.schoolName}});
+    res.json({data:{order:{id:order.id,order_id:order.id,amount:order.amount,currency:'INR'},keyId:settingsConfig.keyId,schoolName:settings.schoolName}});
   });
   router.post('/registrations/:registrationId/verify',limit(30),async(req,res)=>{
     const {razorpay_order_id,razorpay_payment_id,razorpay_signature}=req.body||{};
@@ -162,7 +164,7 @@ export function talentAdminRoutes(config){
   const router=Router(),gateway=config.talentGateway||razorpayGateway(config.talent||{});
   router.use(requireAuth(config),(req,_res,next)=>['super_admin','admin','examination_manager'].includes(req.auth.user.role)?next():next(fail(403,'FORBIDDEN','Talent exam access is not assigned to your role')));
   router.use('/offline',offlineExamRoutes(config));
-  router.get('/settings',async(_req,res)=>{const settings=await TalentSettings.findOne({key:'talent-search'}).lean();res.json({data:{settings,configuration:{paymentConfigured:gatewayReady(config.talent||{}),webhookConfigured:!!config.talent?.webhookSecret,storageConfigured:/^[a-f0-9]{64}$/i.test(config.talent?.fileKey||''),mode:config.talent?.keyId?.startsWith('rzp_live_')?'live':'test',emailProvider:emailProvider(config.talent||{}),emailConfigured:emailReady(config.talent||{}),smsConfigured:!!(config.talent?.twilioSid&&config.talent?.twilioToken&&config.talent?.twilioFrom)},feePaise:TALENT_FEE}});});
+  router.get('/settings',async(_req,res)=>{const settings=await TalentSettings.findOne({key:'talent-search'}).lean();res.json({data:{settings,configuration:{paymentConfigured:gatewayReady(config.talent||{}),webhookConfigured:!!config.talent?.webhookSecret,storageConfigured:/^[a-f0-9]{64}$/i.test(config.talent?.fileKey||''),mode:config.talent?.keyId?.startsWith('rzp_live_')?'live':'test',emailProvider:emailProvider(config.talent||{}),emailConfigured:emailReady(config.talent||{}),smsConfigured:!!(config.talent?.twilioSid&&config.talent?.twilioToken&&config.talent?.twilioFrom)},feePaise:settingsFee(settings)}});});
   router.get('/dashboard',async(_req,res)=>{
     const [totals,classes,schools,ledger,failedTransactions,pendingTransactions,duplicates]=await Promise.all([
       TalentRegistration.aggregate([{$group:{_id:null,total:{$sum:1},successful:{$sum:{$cond:[{$eq:['$registrationStatus','REGISTRATION_CONFIRMED']},1,0]}},pending:{$sum:{$cond:[{$eq:['$paymentStatus','PAYMENT_PENDING']},1,0]}},failed:{$sum:{$cond:[{$eq:['$paymentStatus','PAYMENT_FAILED']},1,0]}},refunded:{$sum:{$cond:[{$eq:['$paymentStatus','PAYMENT_REFUNDED']},1,0]}}}}]),
@@ -192,6 +194,16 @@ export function talentAdminRoutes(config){
   router.get('/registrations/:registrationId/receipt',async(req,res)=>serveReceipt(req.registration,res));
   router.get('/registrations/:registrationId/documents/:documentId',async(req,res)=>serveDocument(req.registration,req.params.documentId,res,config.talent||{}));
   router.use(requireOrigin(config.origins),requireCsrf);
+  router.patch('/settings/fee',async(req,res)=>{
+    if(req.auth.user.role==='examination_manager')throw fail(403,'FORBIDDEN','Only an Admin can change the registration fee');
+    const {feePaise,version}=req.body||{};
+    if(Object.keys(req.body||{}).some(key=>!['feePaise','version'].includes(key))||!Number.isSafeInteger(version))throw fail(400,'INVALID_VERSION','Reload exam settings');
+    const input=settingsInput({feePaise});
+    const updated=await TalentSettings.findOneAndUpdate({key:'talent-search',version},{$set:{...input,updatedBy:req.auth.user._id},$inc:{version:1}},{returnDocument:'after',runValidators:true});
+    if(!updated)throw fail(409,'SETTINGS_CONFLICT','Settings changed in another editor. Reload before saving');
+    await AuditLog.create({actor:req.auth.user._id,action:'talent-fee-update',resource:'talent-exam',details:{feePaise,previousVersion:version}});
+    res.json({data:{settings:updated}});
+  });
   router.put('/settings',async(req,res)=>{
     if(req.auth.user.role==='examination_manager')throw fail(403,'FORBIDDEN','Only an Admin can change examination settings');
     const {settings,version}=req.body||{};if(!Number.isSafeInteger(version))throw fail(400,'INVALID_VERSION','Reload exam settings');const input=settingsInput(settings);

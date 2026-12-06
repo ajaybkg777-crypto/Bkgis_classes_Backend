@@ -100,3 +100,7 @@ The existing `scripts/smoke.cjs` is a local-development check; it is not a remot
 Current completion limit: configuration and code are prepared locally. GitHub repository access, Render service, Vercel projects, DNS, production secrets and actual live verification are still needed. No hosted deployment or billing action has been performed.
 
 Provider references: [Render Blueprint specification](https://render.com/docs/blueprint-spec), [Vercel external rewrites](https://vercel.com/docs/routing/rewrites).
+
+## Registration fee
+
+Talent Search settings store `feePaise` as integer paise, with a default of 100 (INR 1). Admin > Talent Search > Exam settings > Registration fee edits the fee for new registrations. Each registration stores its fee at submission; existing registrations/orders/payments/refunds and receipts retain that saved amount. The minimum fee is INR 1, maximum INR 100,000. Payment signatures, gateway amount checks, receipts and notification amounts use the registration snapshot, never a browser-provided fee.

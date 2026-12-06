@@ -1,7 +1,9 @@
 import mongoose from 'mongoose';
+import { LEGACY_TALENT_FEE,DEFAULT_TALENT_FEE,MAX_TALENT_FEE } from '../config/talentFee.js';
 const {Schema}=mongoose, oid=Schema.Types.ObjectId;
 const options={timestamps:true,strict:'throw'};
-export const TALENT_FEE=10000;
+// Legacy registrations retain their original price. New fees come from exam settings.
+export const TALENT_FEE=LEGACY_TALENT_FEE;
 export const TALENT_CLASSES=['5','6','7','8','9','10','11','12'];
 export const PAYMENT_STATUSES=['PAYMENT_PENDING','PAYMENT_SUCCESS','PAYMENT_FAILED','PAYMENT_REFUNDED'];
 export const profileFields={
@@ -27,6 +29,7 @@ const settingsSchema=new Schema({
   examinationMode:{type:String,enum:['OFFLINE'],default:'OFFLINE'},
   examinationCentre:{type:String,default:'',maxlength:1000},reportingTime:{type:Date,default:null},
   paymentHold:{type:Boolean,default:true},
+  feePaise:{type:Number,min:100,max:MAX_TALENT_FEE,validate:Number.isSafeInteger,default:DEFAULT_TALENT_FEE},
   importantDates:{type:[{_id:false,label:String,value:String}],default:[]},
   registrationOpen:{type:Boolean,default:false},registrationOpensAt:{type:Date,default:null},registrationClosesAt:{type:Date,default:null},examDate:{type:Date,default:null},
   contactPhone:{type:String,default:'9826763101',maxlength:20},contactEmail:{type:String,default:'info@bkgis.in',maxlength:254},
@@ -46,7 +49,7 @@ const registrationSchema=new Schema({
   passwordSetupHash:{type:String,select:false},passwordSetupCiphertext:{type:String,select:false},passwordSetupExpiresAt:{type:Date,select:false},
   registrationStatus:{type:String,enum:['FORM_SUBMITTED','REGISTRATION_CONFIRMED'],default:'FORM_SUBMITTED',index:true},
   paymentStatus:{type:String,enum:PAYMENT_STATUSES,default:'PAYMENT_PENDING',index:true},
-  amountPaise:{type:Number,enum:[TALENT_FEE],default:TALENT_FEE},currency:{type:String,enum:['INR'],default:'INR'},
+  amountPaise:{type:Number,min:100,max:MAX_TALENT_FEE,validate:Number.isSafeInteger,default:LEGACY_TALENT_FEE},currency:{type:String,enum:['INR'],default:'INR'},
   orderId:{type:String,index:{unique:true,sparse:true}},orderState:{type:String,enum:['none','creating','ready','uncertain'],default:'none'},orderLeaseUntil:Date,
   currentPaymentId:{type:oid,ref:'TalentPayment'},confirmedAt:Date,refundAmountPaise:{type:Number,default:0},
   lastReconciledAt:{type:Date,default:null},
@@ -59,9 +62,9 @@ export const TalentRegistration=mongoose.model('TalentRegistration',registration
 const paymentSchema=new Schema({
   kind:{type:String,enum:['talent'],default:'talent',required:true},registrationId:{type:oid,ref:'TalentRegistration',required:true,index:true},studentId:{type:oid,ref:'Student',required:true},
   gatewayPaymentId:{type:String,required:true},orderId:{type:String,required:true,index:true},
-  amountPaise:{type:Number,enum:[TALENT_FEE],required:true},currency:{type:String,enum:['INR'],required:true},
+  amountPaise:{type:Number,min:100,max:MAX_TALENT_FEE,validate:Number.isSafeInteger,required:true},currency:{type:String,enum:['INR'],required:true},
   status:{type:String,enum:['created','authorized','captured','failed','refunded'],required:true},
-  method:{type:String,maxlength:60},refundAmountPaise:{type:Number,min:0,max:TALENT_FEE,default:0},gatewayCreatedAt:Date,
+  method:{type:String,maxlength:60},refundAmountPaise:{type:Number,min:0,max:MAX_TALENT_FEE,validate:Number.isSafeInteger,default:0},gatewayCreatedAt:Date,
   verifiedAt:{type:Date,required:true},paidAt:Date,lastVerifiedAt:Date,source:{type:String,enum:['checkout','webhook','reconcile'],required:true},
 },{...options,collection:'payments'});
 paymentSchema.index({kind:1,gatewayPaymentId:1},{unique:true,partialFilterExpression:{kind:'talent'}});

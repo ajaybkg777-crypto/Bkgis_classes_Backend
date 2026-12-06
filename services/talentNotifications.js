@@ -1,3 +1,4 @@
+import { registrationFee } from '../config/talentFee.js';
 import { randomUUID } from 'node:crypto';
 import { TalentDelivery,TalentRegistration } from '../models/TalentExam.js';
 import { serverFilter } from '../utils/serverFilter.js';
@@ -23,7 +24,7 @@ export async function deliverTalentNotifications(config,fetcher=fetch,emailSende
     try{
       let actionUrl;
       let subject='BKG Talent Search registration confirmed: '+reg.registrationId;
-      let message=`BKG Talent Search Examination: Registration ${reg.registrationId} for ${reg.profile.name}, Class ${reg.profile.className}, is confirmed. Payment INR 100.00. Transaction: ${reg.currentPaymentId?.gatewayPaymentId||''}. The examination will be conducted offline. Retain your Registration ID and follow the examination instructions.`;
+      let message=`BKG Talent Search Examination: Registration ${reg.registrationId} for ${reg.profile.name}, Class ${reg.profile.className}, is confirmed. Payment INR ${(registrationFee(reg)/100).toFixed(2)}. Transaction: ${reg.currentPaymentId?.gatewayPaymentId||''}. The examination will be conducted offline. Retain your Registration ID and follow the examination instructions.`;
       if(row.purpose==='credentials'){
         subject='BKG Talent Search student login: '+reg.registrationId;
         if(config.emailLoginMode==='setup'){
@@ -36,7 +37,7 @@ export async function deliverTalentNotifications(config,fetcher=fetch,emailSende
         const password=readStudentPassword(reg.credentialCiphertext,config);
         if(!password){await TalentDelivery.updateOne({_id:row._id},{$set:{status:'failed',lastErrorCode:'CREDENTIALS_UNAVAILABLE'}});continue;}
         subject='BKG Talent Search student login: '+reg.registrationId;
-        message=`BKG Talent Search Examination\nStudent: ${reg.profile.name}\nRegistration number: ${reg.registrationId}\nPassword: ${password}\nStudent login: ${(config.publicSiteUrl||'').replace(/\/$/,'')}/talent-search/login\nYour details have been saved. This login email does not confirm payment. The registration fee is INR 100; your current payment status is ${reg.paymentStatus}. Download your admit card from the student portal after the school publishes it and your registration is confirmed. Keep your password private.`;
+        message=`BKG Talent Search Examination\nStudent: ${reg.profile.name}\nRegistration number: ${reg.registrationId}\nPassword: ${password}\nStudent login: ${(config.publicSiteUrl||'').replace(/\/$/,'')}/talent-search/login\nYour details have been saved. This login email does not confirm payment. The registration fee is INR ${(registrationFee(reg)/100).toFixed(2)}; your current payment status is ${reg.paymentStatus}. Download your admit card from the student portal after the school publishes it and your registration is confirmed. Keep your password private.`;
         }
       }
       let response;

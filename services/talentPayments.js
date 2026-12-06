@@ -1,12 +1,13 @@
 import mongoose from 'mongoose';
+import { registrationFee } from '../config/talentFee.js';
 import { randomUUID,createHash } from 'node:crypto';
-import { TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery,TALENT_FEE } from '../models/TalentExam.js';
+import { TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery } from '../models/TalentExam.js';
 import { AuditLog } from '../models/Content.js';
 import { fail } from '../middleware/auth.js';
 import { serverFilter } from '../utils/serverFilter.js';
 import { signatureMatches } from './talentGateway.js';
 const validPayment=id=>typeof id==='string'&&/^pay_[A-Za-z0-9]{4,80}$/.test(id);
-function checkOrder(order,reg){if(!order||!/^order_[A-Za-z0-9]{4,80}$/.test(order.id)||order.amount!==TALENT_FEE||order.currency!=='INR'||order.receipt!==reg.registrationId)throw fail(502,'ORDER_MISMATCH','Payment order could not be verified');}
+export function checkOrder(order,reg){if(!order||!/^order_[A-Za-z0-9]{4,80}$/.test(order.id)||order.amount!==registrationFee(reg)||order.currency!=='INR'||order.receipt!==reg.registrationId)throw fail(502,'ORDER_MISMATCH','Payment order could not be verified');}
 export async function ensureTalentOrder(registrationId,gateway){
   let reg=await TalentRegistration.findById(registrationId);
   if(reg.paymentStatus==='PAYMENT_SUCCESS')throw fail(409,'ALREADY_PAID','Registration is already paid');
@@ -20,16 +21,20 @@ export async function ensureTalentOrder(registrationId,gateway){
   reg=await TalentRegistration.findOneAndUpdate({_id:registrationId,orderState:'none'},{$set:{orderState:'creating',orderLeaseUntil:new Date(Date.now()+60000)}},{returnDocument:'after'});
   if(!reg)throw fail(409,'ORDER_IN_PROGRESS','Your checkout is being prepared. Please wait and retry');
   try{
-    const order=await gateway.createOrder({amount:TALENT_FEE,currency:'INR',receipt:reg.registrationId,notes:{registration_id:reg.registrationId,purpose:'BKG Talent Search Examination'}});
+    const order=await gateway.createOrder({amount:registrationFee(reg),currency:'INR',receipt:reg.registrationId,notes:{registration_id:reg.registrationId,purpose:'BKG Talent Search Examination'}});
     checkOrder(order,reg);await TalentRegistration.updateOne({_id:reg._id},{$set:{orderId:order.id,orderState:'ready'}});return order;
   }catch(error){await TalentRegistration.updateOne({_id:reg._id,orderState:'creating'},{$set:{orderState:error.definitiveGatewayRejection?'none':'uncertain'}});throw error;}
+}
+export function validatePaymentAmount(payment,reg){
+  if(payment.amount!==registrationFee(reg)||!Number.isSafeInteger(payment.amount_refunded||0)||(payment.amount_refunded||0)<0||(payment.amount_refunded||0)>registrationFee(reg))throw fail(400,'PAYMENT_MISMATCH','Payment amount does not match the saved registration fee');
 }
 export async function syncTalentPayment(paymentId,gateway,source='reconcile',expectedRegistrationId){
   if(!validPayment(paymentId))throw fail(400,'INVALID_PAYMENT_ID','Invalid payment identifier');
   const payment=await gateway.fetchPayment(paymentId);
-  if(!payment||payment.id!==paymentId||payment.amount!==TALENT_FEE||payment.currency!=='INR'||!['created','authorized','captured','failed','refunded'].includes(payment.status)||!Number.isInteger(payment.amount_refunded||0)||(payment.amount_refunded||0)<0||(payment.amount_refunded||0)>TALENT_FEE||(payment.status==='captured'&&payment.captured!==true))throw fail(400,'PAYMENT_MISMATCH','Payment amount, currency or status could not be verified');
+  if(!payment||payment.id!==paymentId||payment.currency!=='INR'||!['created','authorized','captured','failed','refunded'].includes(payment.status)||!Number.isInteger(payment.amount_refunded||0)||(payment.amount_refunded||0)<0||(payment.amount_refunded||0)>payment.amount||(payment.status==='captured'&&payment.captured!==true))throw fail(400,'PAYMENT_MISMATCH','Payment amount, currency or status could not be verified');
   const reg=await TalentRegistration.findOne({orderId:payment.order_id});
   if(!reg||expectedRegistrationId&&String(reg._id)!==String(expectedRegistrationId))throw fail(400,'PAYMENT_MISMATCH','This payment does not belong to the registration');
+  validatePaymentAmount(payment,reg);
   const order=await gateway.fetchOrder(reg.orderId);checkOrder(order,reg);
   const session=await mongoose.startSession();let confirmed=false;
   try{await session.withTransaction(async()=>{
@@ -39,7 +44,7 @@ export async function syncTalentPayment(paymentId,gateway,source='reconcile',exp
     let status=payment.status;
     if(row?.status==='captured'&&['created','authorized','failed'].includes(status))status='captured';
     if(refunded>0||row?.status==='refunded')status='refunded';
-    const data={kind:'talent',registrationId:reg._id,studentId:reg.studentId,gatewayPaymentId:payment.id,orderId:reg.orderId,amountPaise:TALENT_FEE,currency:'INR',status,method:String(payment.method||'unknown').slice(0,60),refundAmountPaise:refunded,gatewayCreatedAt:new Date((payment.created_at||Math.floor(Date.now()/1000))*1000),verifiedAt:row?.verifiedAt||new Date(),lastVerifiedAt:new Date(),source};
+    const data={kind:'talent',registrationId:reg._id,studentId:reg.studentId,gatewayPaymentId:payment.id,orderId:reg.orderId,amountPaise:registrationFee(reg),currency:'INR',status,method:String(payment.method||'unknown').slice(0,60),refundAmountPaise:refunded,gatewayCreatedAt:new Date((payment.created_at||Math.floor(Date.now()/1000))*1000),verifiedAt:row?.verifiedAt||new Date(),lastVerifiedAt:new Date(),source};
     if(['captured','refunded'].includes(status))data.paidAt=row?.paidAt||new Date();
     if(row){row.set(data);await row.save({session});}else{[row]=await TalentPayment.create([data],{session});}
     const attempts=await TalentPayment.find({kind:'talent',registrationId:reg._id}).session(session).sort({gatewayCreatedAt:-1,_id:-1});
@@ -49,7 +54,7 @@ export async function syncTalentPayment(paymentId,gateway,source='reconcile',exp
     const wasConfirmed=current.registrationStatus==='REGISTRATION_CONFIRMED';
     current.currentPaymentId=chosen._id;current.refundAmountPaise=settled.reduce((sum,p)=>sum+p.refundAmountPaise,0);
     current.paymentStatus=fullyPaid.length?'PAYMENT_SUCCESS':settled.length?'PAYMENT_REFUNDED':chosen.status==='failed'?'PAYMENT_FAILED':'PAYMENT_PENDING';
-    current.registrationStatus=fullyPaid.length?'REGISTRATION_CONFIRMED':'FORM_SUBMITTED';current.requiresReview=settled.length>1||settled.some(p=>p.refundAmountPaise>0&&p.refundAmountPaise<TALENT_FEE);
+    current.registrationStatus=fullyPaid.length?'REGISTRATION_CONFIRMED':'FORM_SUBMITTED';current.requiresReview=settled.length>1||settled.some(p=>p.refundAmountPaise>0&&p.refundAmountPaise<p.amountPaise);
     if(fullyPaid.length&&!current.confirmedAt)current.confirmedAt=new Date();
     current.revision+=1;await current.save({session});
     if(!wasConfirmed&&current.registrationStatus==='REGISTRATION_CONFIRMED'){
