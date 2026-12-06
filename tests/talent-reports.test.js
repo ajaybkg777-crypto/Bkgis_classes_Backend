@@ -14,3 +14,8 @@ test('receipt supports long Hindi/English names without an unverified success re
   const profile={name:'परीक्षण विद्यार्थी '+'W'.repeat(150),fatherName:'परीक्षण अभिभावक '+'W'.repeat(150),className:'12',schoolName:'W'.repeat(250)};
   const receipt=await talentReceipt({...base,profile,createdAt:new Date(),registrationStatus:'REGISTRATION_CONFIRMED',paymentStatus:'PAYMENT_SUCCESS',currentPaymentId:{gatewayPaymentId:'pay_LongNameTest',method:'upi',verifiedAt:new Date()}},{schoolName:'BKG CLASSES'});assert.equal(receipt.subarray(0,4).toString(),'%PDF');const directory=new URL('../../.test-artifacts/talent/',import.meta.url);await mkdir(directory,{recursive:true});await writeFile(new URL('long-name-receipt.pdf',directory),receipt);
 });
+
+test('class-wise workbook includes and styles all twelve eligible classes',async()=>{
+ const workbook=await talentWorkbook([]),sheet=workbook.getWorksheet('Class-wise Report');
+ assert.equal(sheet.getCell('B7').value,'1');assert.equal(sheet.getCell('B18').value,'12');assert.equal(sheet.autoFilter.to.row,18);assert.ok(sheet.getCell('B18').font);
+});

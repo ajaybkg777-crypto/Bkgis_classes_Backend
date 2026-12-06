@@ -19,7 +19,7 @@ export function validateProfile(body,{requireFamilyDetails=false}={}){
   for(const key of ['fatherEmail','motherEmail'])if(out[key]){out[key]=out[key].toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out[key]))errors[key]='Enter a valid email address';}
   for(const key of ['mobile','parentMobile','fatherMobile','motherMobile'])if(out[key]&&!/^[6-9]\d{9}$/.test(out[key]))errors[key]='Enter a valid 10-digit Indian mobile number';
   if(out.pinCode&&!/^[1-9]\d{5}$/.test(out.pinCode))errors.pinCode='Enter a valid 6-digit PIN code';
-  if(out.className&&!TALENT_CLASSES.includes(out.className))errors.className='Select a class from 5 to 12';
+  if(out.className&&!TALENT_CLASSES.includes(out.className))errors.className='Select a class from 1 to 12';
   if(out.gender&&!['Male','Female','Other'].includes(out.gender))errors.gender='Select a valid gender';
   if(out.dateOfBirth){const d=new Date(out.dateOfBirth+'T00:00:00.000Z'),today=new Date().toISOString().slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(out.dateOfBirth)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==out.dateOfBirth||out.dateOfBirth<'1900-01-01'||out.dateOfBirth>=today)errors.dateOfBirth='Enter a valid past date of birth';}
   if(Object.keys(errors).length)throw Object.assign(fail(400,'INVALID_PROFILE','Please correct the highlighted student details'),{fields:errors});

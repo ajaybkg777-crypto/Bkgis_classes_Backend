@@ -165,8 +165,8 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
   await t.test('new fees preserve existing orders and support INR 1 capture and refund',async()=>{
     const before=(await admin.get('/api/v1/admin/talent/settings')).body.data.settings;
     assert.equal((await adminWrite('patch','settings/fee',{feePaise:100,version:before.version})).status,200);
-    const created=await submit({...profile,name:'One Rupee Student'},randomBytes(32).toString('base64url'),randomUUID(),null);
-    assert.equal(created.status,201,JSON.stringify(created.body));assert.equal(created.body.data.registration.amountPaise,100);
+    const created=await submit({...profile,name:'One Rupee Student',className:'1'},randomBytes(32).toString('base64url'),randomUUID(),null);
+    assert.equal(created.status,201,JSON.stringify(created.body));assert.equal(created.body.data.registration.amountPaise,100);assert.equal(created.body.data.registration.profile.className,'1');
     const fresh=await TalentRegistration.findOne({registrationId:created.body.data.registration.registrationId});
     const {ensureTalentOrder,syncTalentPayment}=await import('../../services/talentPayments.js');
     const order=await ensureTalentOrder(fresh._id,gateway);assert.equal(order.amount,100);

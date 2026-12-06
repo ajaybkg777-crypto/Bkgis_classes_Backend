@@ -108,3 +108,7 @@ Talent Search settings store `feePaise` as integer paise, with a default of 100 
 ## Organisation branding
 
 The organisation brand is BKG CLASSES across public pages, the admin portal, transactional email, payment checkout, receipts and admit cards. The historical settings API field `schoolName` remains for compatibility and now holds the organisation brand. Student `profile.schoolName` continues to record the actual student school and is not rebranded.
+
+## Eligible classes
+
+Talent Search supports Classes 1 through 12. Public registration choices use the saved exam settings; backend profile/schema validation, admin eligible-class choices, filters and class-wise exports support all twelve classes. Existing student registrations and payment amounts are preserved.

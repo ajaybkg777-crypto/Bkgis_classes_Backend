@@ -4,7 +4,7 @@ const {Schema}=mongoose, oid=Schema.Types.ObjectId;
 const options={timestamps:true,strict:'throw'};
 // Legacy registrations retain their original price. New fees come from exam settings.
 export const TALENT_FEE=LEGACY_TALENT_FEE;
-export const TALENT_CLASSES=['5','6','7','8','9','10','11','12'];
+export const TALENT_CLASSES=['1','2','3','4','5','6','7','8','9','10','11','12'];
 export const PAYMENT_STATUSES=['PAYMENT_PENDING','PAYMENT_SUCCESS','PAYMENT_FAILED','PAYMENT_REFUNDED'];
 export const profileFields={
   fatherName:{type:String,required:true,maxlength:180},motherName:{type:String,required:true,maxlength:180},
@@ -21,8 +21,8 @@ const settingsSchema=new Schema({
   key:{type:String,default:'talent-search',unique:true},version:{type:Number,default:1},
   title:{type:String,default:'BKG Talent Search Examination',maxlength:180},
   schoolName:{type:String,default:'BKG CLASSES',maxlength:180},
-  introduction:{type:String,default:'Register for the BKG Talent Search Examination for students in Classes 5 to 12.',maxlength:10000},
-  objectives:{type:String,default:'',maxlength:10000},eligibility:{type:String,default:'Students studying in Classes 5 to 12.',maxlength:10000},
+  introduction:{type:String,default:'Register for the BKG Talent Search Examination for students in Classes 1 to 12.',maxlength:10000},
+  objectives:{type:String,default:'',maxlength:10000},eligibility:{type:String,default:'Students studying in Classes 1 to 12.',maxlength:10000},
   classes:{type:[String],default:TALENT_CLASSES,validate:v=>v.length>0&&v.every(c=>TALENT_CLASSES.includes(c))},
   syllabus:{type:[{_id:false,className:String,topics:String}],default:[]},
   pattern:{type:String,default:'',maxlength:10000},instructions:{type:String,default:'',maxlength:10000},

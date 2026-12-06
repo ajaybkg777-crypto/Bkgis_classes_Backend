@@ -10,7 +10,7 @@ const profile={name:'Test Student',fatherName:'Test Father',fatherOccupation:'Te
 test('talent profiles validate every required field and reject query operators and malformed dates',()=>{
   assert.equal(validateProfile(profile).name,profile.name);
   for(const key of Object.keys(profile).filter(k=>!['parentMobile','fatherOccupation','fatherMobile','fatherEmail','motherOccupation','motherMobile','motherEmail'].includes(k))){const body={...profile};delete body[key];assert.throws(()=>validateProfile(body),{status:400},key);}
-  for(const patch of [{name:{$ne:''}},{mobile:'1234567890'},{parentMobile:'9876'},{pinCode:'000000'},{email:'invalid'},{className:'4'},{gender:'invalid'},{dateOfBirth:'2014-02-30'},{dateOfBirth:'2099-01-01'},{amount:1}])assert.throws(()=>validateProfile({...profile,...patch}),{status:400});
+  for(const patch of [{name:{$ne:''}},{mobile:'1234567890'},{parentMobile:'9876'},{pinCode:'000000'},{email:'invalid'},{className:'0'},{gender:'invalid'},{dateOfBirth:'2014-02-30'},{dateOfBirth:'2099-01-01'},{amount:1}])assert.throws(()=>validateProfile({...profile,...patch}),{status:400});
   assert.equal(fingerprint(profile),fingerprint({...profile,name:' TEST   student '}));
   assert.notEqual(fingerprint(profile),fingerprint({...profile,parentMobile:'9123456789'}));
 });
@@ -31,10 +31,10 @@ test('registration requires storage and an open schedule while payment is contro
   assert.equal(canRegister({registrationOpen:false},config),false);
   assert.equal(canRegister({registrationOpen:true,paymentHold:false,registrationClosesAt:new Date(0)},config),false);
   assert.equal(canRegister({registrationOpen:true,paymentHold:false},{...config,fileKey:''}),false);
-  for(const body of [{amountPaise:1},{registrationOpen:'true'},{classes:[]},{classes:['4']},{syllabus:[{className:'6',topics:{$ne:''}}]}])assert.throws(()=>settingsInput(body),{status:400});
+  for(const body of [{amountPaise:1},{registrationOpen:'true'},{classes:[]},{classes:['0']},{syllabus:[{className:'6',topics:{$ne:''}}]}])assert.throws(()=>settingsInput(body),{status:400});
 });
 test('talent filters reject objects, unknown statuses and invalid calendar dates',()=>{
-  for(const q of [{q:{$ne:''}},{className:'4'},{paymentStatus:'approved'},{from:'2026-02-30'},{ids:'malicious'}])assert.throws(()=>talentFilter(q),{status:400});
+  for(const q of [{q:{$ne:''}},{className:'0'},{paymentStatus:'approved'},{from:'2026-02-30'},{ids:'malicious'}])assert.throws(()=>talentFilter(q),{status:400});
   assert.equal(talentFilter({from:'2026-12-01'}).createdAt.$gte.toISOString(),'2026-11-30T18:30:00.000Z');
   assert.equal(talentFilter({q:'.*'}).$or[0]['profile.name'].$regex,'\\.\\*');
   assert.equal(validToken(randomBytes(32).toString('base64url')),true);
@@ -56,4 +56,11 @@ test('new registrations reuse the father contact without requiring a second guar
  assert.equal(validateProfile(singleContact,{requireFamilyDetails:true}).parentMobile,profile.fatherMobile);
  assert.equal(validateProfile({...singleContact,parentMobile:''},{requireFamilyDetails:true}).parentMobile,profile.fatherMobile);
  assert.equal(validateProfile({...profile,parentMobile:'9123456789'}).parentMobile,'9123456789');
+});
+
+test('registration validation, eligible class settings and filters support every class from 1 to 12',()=>{
+ const classes=Array.from({length:12},(_,index)=>String(index+1));
+ for(const className of classes){assert.equal(validateProfile({...profile,className}).className,className);assert.equal(talentFilter({className})['profile.className'],className);}
+ assert.deepEqual(settingsInput({classes}).classes,classes);
+ for(const className of ['0','13','1st'])assert.throws(()=>validateProfile({...profile,className}),{status:400});
 });
