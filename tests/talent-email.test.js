@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emailFailureDetails,verifyTalentEmail,emailReady,brevoTransportOptions,sendTalentEmail,emailHtml } from '../services/talentEmail.js';
-const config={emailProvider:'brevo',brevoUser:'synthetic-user',brevoKey:'synthetic-secret',emailFrom:'registration@example.test',emailFromName:'BKG Classes'};
+const config={emailProvider:'brevo',brevoUser:'synthetic-user',brevoKey:'synthetic-secret',emailFrom:'registration@example.test',emailFromName:'BKG CLASSES'};
 test('Brevo SMTP uses mandatory TLS and never reports unaccepted recipients as sent',async()=>{
   assert.equal(emailReady(config),true);assert.equal(emailReady({...config,brevoKey:''}),false);
   const options=brevoTransportOptions(config);assert.equal(options.port,587);assert.equal(options.requireTLS,true);assert.equal(options.tls.minVersion,'TLSv1.2');assert.equal(options.logger,false);

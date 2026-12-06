@@ -67,7 +67,7 @@ export function talentPublicRoutes(config,databaseReady){
     const {registrationId,token,password}=req.body||{};
     if(Object.keys(req.body||{}).some(k=>!['registrationId','token','password'].includes(k))||typeof registrationId!=='string'||!/^BKG-TSE-[A-F0-9]{14}$/.test(registrationId)||!validToken(token)||typeof password!=='string'||Buffer.byteLength(password)<10||Buffer.byteLength(password)>72)throw fail(400,'INVALID_PASSWORD_SETUP','Use a valid setup link and a password of 10 to 72 bytes');
     const filter={registrationId,passwordSetupHash:tokenHash(token),passwordSetupExpiresAt:{$gt:new Date()}};
-    if(!await TalentRegistration.exists(serverFilter(filter)))throw fail(400,'INVALID_PASSWORD_SETUP','The password setup link is invalid, expired or already used. Contact the school for a new link');
+    if(!await TalentRegistration.exists(serverFilter(filter)))throw fail(400,'INVALID_PASSWORD_SETUP','The password setup link is invalid, expired or already used. Contact BKG CLASSES for a new link');
     const passwordHash=await bcrypt.hash(password,12);
     const reg=await TalentRegistration.findOneAndUpdate(serverFilter(filter),{$set:{passwordHash,accessTokenHash:tokenHash(randomBytes(32).toString('base64url'))},$inc:{credentialVersion:1},$unset:{passwordSetupHash:1,passwordSetupCiphertext:1,passwordSetupExpiresAt:1,credentialCiphertext:1}},{returnDocument:'after'});
     if(!reg)throw fail(400,'INVALID_PASSWORD_SETUP','The password setup link is invalid, expired or already used');
@@ -76,7 +76,7 @@ export function talentPublicRoutes(config,databaseReady){
   });
   router.post('/registrations',requireOrigin(config.origins),limit(10,3600000),upload,async(req,res)=>{
     const settings=await TalentSettings.findOne({key:'talent-search'});
-    if(!settings||!canRegister(settings,settingsConfig))throw fail(409,'REGISTRATION_CLOSED','Registrations are currently closed. Contact the school office for assistance');
+    if(!settings||!canRegister(settings,settingsConfig))throw fail(409,'REGISTRATION_CLOSED','Registrations are currently closed. Contact the BKG CLASSES office for assistance');
     const token=req.get('X-Registration-Token'),idempotencyKey=req.get('Idempotency-Key');
     if(!validToken(token)||!/^[-a-zA-Z0-9]{20,80}$/.test(idempotencyKey||''))throw fail(400,'INVALID_REQUEST','Invalid registration session. Reload the form and try again');
     if(Object.keys(req.body).some(k=>!['details','consent'].includes(k))||req.body.consent!=='true')throw fail(400,'CONSENT_REQUIRED','Confirm that the details are correct and you have guardian permission');
@@ -86,7 +86,7 @@ export function talentPublicRoutes(config,databaseReady){
     const previous=await TalentRegistration.findOne({idempotencyKey}).select('+accessTokenHash +credentialCiphertext').populate('currentPaymentId');
     if(previous){if(previous.accessTokenHash!==tokenHash(token))throw fail(409,'REGISTRATION_CONFLICT','Registration session conflict');return res.json({data:{registration:publicTalentRecord(previous),credentials:credentialResponse(previous,settingsConfig)}});}
     const duplicate=await TalentRegistration.exists({examKey:'talent-search',fingerprint:fingerprint(profile)});
-    if(duplicate){await AuditLog.create({action:'talent-duplicate-attempt',resource:'talent-exam'});throw fail(409,'ALREADY_REGISTERED','A registration with these student details already exists. Use your saved registration link or contact the school office');}
+    if(duplicate){await AuditLog.create({action:'talent-duplicate-attempt',resource:'talent-exam'});throw fail(409,'ALREADY_REGISTERED','A registration with these student details already exists. Use your saved registration link or contact the BKG CLASSES office');}
     const issued=await issueStudentCredentials(settingsConfig);
     const documents=Object.values(req.files||{}).some(files=>files.length)?await saveTalentFiles(req.files,settingsConfig,false):[],session=await mongoose.startSession();let result;
     try{
@@ -96,7 +96,7 @@ export function talentPublicRoutes(config,databaseReady){
         await TalentDelivery.create([{key:result.id+':credentials:email',registrationId:result._id,channel:'email',purpose:'credentials'}],{session});
         await AuditLog.create([{action:'talent-form-submitted',resource:'talent-exam',recordId:result.registrationId}],{session});
       });
-    }catch(error){await removeTalentFiles(documents);if(error.code===11000){const replay=await TalentRegistration.findOne({idempotencyKey}).select('+accessTokenHash +credentialCiphertext');if(replay?.accessTokenHash===tokenHash(token))return res.json({data:{registration:publicTalentRecord(replay),credentials:credentialResponse(replay,settingsConfig)}});throw fail(409,'ALREADY_REGISTERED','A registration already exists for this student. Use your saved registration link or contact the school office');}throw error;}
+    }catch(error){await removeTalentFiles(documents);if(error.code===11000){const replay=await TalentRegistration.findOne({idempotencyKey}).select('+accessTokenHash +credentialCiphertext');if(replay?.accessTokenHash===tokenHash(token))return res.json({data:{registration:publicTalentRecord(replay),credentials:credentialResponse(replay,settingsConfig)}});throw fail(409,'ALREADY_REGISTERED','A registration already exists for this student. Use your saved registration link or contact the BKG CLASSES office');}throw error;}
     finally{await session.endSession();}
     res.status(201).json({data:{registration:publicTalentRecord(result),credentials:{registrationId:result.registrationId,password:issued.password}}});
   });

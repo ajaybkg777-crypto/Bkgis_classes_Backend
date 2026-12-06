@@ -11,7 +11,7 @@ export function checkOrder(order,reg){if(!order||!/^order_[A-Za-z0-9]{4,80}$/.te
 export async function ensureTalentOrder(registrationId,gateway){
   let reg=await TalentRegistration.findById(registrationId);
   if(reg.paymentStatus==='PAYMENT_SUCCESS')throw fail(409,'ALREADY_PAID','Registration is already paid');
-  if(reg.paymentStatus==='PAYMENT_REFUNDED')throw fail(409,'PAYMENT_REFUNDED','Contact the school office about your refunded registration');
+  if(reg.paymentStatus==='PAYMENT_REFUNDED')throw fail(409,'PAYMENT_REFUNDED','Contact the BKG CLASSES office about your refunded registration');
   if(reg.orderId){const order=await gateway.fetchOrder(reg.orderId);checkOrder(order,reg);if(order.status==='paid'){await reconcileTalentRegistration(reg,gateway);throw fail(409,'ORDER_ALREADY_PAID','The gateway reports this order as paid. Check payment status before trying again');}return order;}
   if(reg.orderState==='uncertain'||(reg.orderState==='creating'&&reg.orderLeaseUntil<=new Date())){
     const found=await gateway.findOrder(reg.registrationId);

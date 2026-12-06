@@ -104,3 +104,7 @@ Provider references: [Render Blueprint specification](https://render.com/docs/bl
 ## Registration fee
 
 Talent Search settings store `feePaise` as integer paise, with a default of 100 (INR 1). Admin > Talent Search > Exam settings > Registration fee edits the fee for new registrations. Each registration stores its fee at submission; existing registrations/orders/payments/refunds and receipts retain that saved amount. The minimum fee is INR 1, maximum INR 100,000. Payment signatures, gateway amount checks, receipts and notification amounts use the registration snapshot, never a browser-provided fee.
+
+## Organisation branding
+
+The organisation brand is BKG CLASSES across public pages, the admin portal, transactional email, payment checkout, receipts and admit cards. The historical settings API field `schoolName` remains for compatibility and now holds the organisation brand. Student `profile.schoolName` continues to record the actual student school and is not rebranded.

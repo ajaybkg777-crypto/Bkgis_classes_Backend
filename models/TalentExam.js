@@ -20,7 +20,7 @@ export const profileFields={
 const settingsSchema=new Schema({
   key:{type:String,default:'talent-search',unique:true},version:{type:Number,default:1},
   title:{type:String,default:'BKG Talent Search Examination',maxlength:180},
-  schoolName:{type:String,default:'BKG International School, Khargone',maxlength:180},
+  schoolName:{type:String,default:'BKG CLASSES',maxlength:180},
   introduction:{type:String,default:'Register for the BKG Talent Search Examination for students in Classes 5 to 12.',maxlength:10000},
   objectives:{type:String,default:'',maxlength:10000},eligibility:{type:String,default:'Students studying in Classes 5 to 12.',maxlength:10000},
   classes:{type:[String],default:TALENT_CLASSES,validate:v=>v.length>0&&v.every(c=>TALENT_CLASSES.includes(c))},

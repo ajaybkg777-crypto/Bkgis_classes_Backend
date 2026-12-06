@@ -21,7 +21,7 @@ export function offlinePdf(kind,rows,settings){
     doc.font(fileURLToPath(new URL('../assets/NotoSansDevanagari.ttf',import.meta.url)));
     let y=44;
     function header(){
-      doc.rect(0,0,596,116).fill('#173B63');doc.fillColor('white').fontSize(17).text(settings.schoolName||'BKG International School, Khargone',44,26,{width:507,height:48,ellipsis:true});
+      doc.rect(0,0,596,116).fill('#173B63');doc.fillColor('white').fontSize(17).text(settings.schoolName||'BKG CLASSES',44,26,{width:507,height:48,ellipsis:true});
       doc.fontSize(12).text('BKG TALENT SEARCH - '+kind.toUpperCase(),44,82,{width:507});y=140;
     }
     function space(height){if(y+height>745){doc.addPage();header();}}
@@ -43,7 +43,7 @@ export function offlinePdf(kind,rows,settings){
         line('Student',reg.profile.name);line("Father's name",reg.profile.fatherName);line('Class / School','Class '+reg.profile.className+' / '+reg.profile.schoolName);
         line('Examination mode','OFFLINE at the designated examination centre');
         line('Examination centre',row.centre?.name+'\n'+row.centre?.address);line('Exam date and time',istTime(settings.examDate));line('Reporting time',istTime(settings.reportingTime));
-        line('Instructions',settings.instructions||'Follow the instructions published by the school.');
+        line('Instructions',settings.instructions||'Follow the instructions published by BKG CLASSES.');
         line('Student signature','____________________________');line('Invigilator signature','____________________________');
       }else{
         line('Class / Centre','Class '+reg.profile.className+' / '+(row.centre?.name||'Not assigned'));

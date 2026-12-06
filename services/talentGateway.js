@@ -9,7 +9,7 @@ export function gatewayReady(config){return /^rzp_(test|live)_[A-Za-z0-9]+$/.tes
 export function razorpayGateway(config,{clientFactory=options=>new Razorpay(options)}={}){
   let client;
   async function request(operation){
-    if(!gatewayReady(config))throw fail(503,'PAYMENT_UNAVAILABLE','Online payment is not configured. Contact the school office');
+    if(!gatewayReady(config))throw fail(503,'PAYMENT_UNAVAILABLE','Online payment is not configured. Contact the BKG CLASSES office');
     try{
       if(!client){client=clientFactory({key_id:config.keyId,key_secret:config.keySecret});
         // Bound the SDK's underlying Axios requests, including order creation.
@@ -18,7 +18,7 @@ export function razorpayGateway(config,{clientFactory=options=>new Razorpay(opti
       return await operation(client);
     }catch(error){
       const status=Number(error.statusCode||error.response?.status),definitiveGatewayRejection=status>=400&&status<500&&status!==408;
-      if(status===401)throw Object.assign(fail(401,'GATEWAY_AUTH_FAILED','Razorpay authentication failed. Contact the school to check the configured payment keys'),{definitiveGatewayRejection:true});
+      if(status===401)throw Object.assign(fail(401,'GATEWAY_AUTH_FAILED','Razorpay authentication failed. Contact BKG CLASSES to check the configured payment keys'),{definitiveGatewayRejection:true});
       if(Number.isFinite(status))throw Object.assign(fail(500,'GATEWAY_REQUEST_FAILED','Razorpay could not complete this request. Please retry later'),{definitiveGatewayRejection});
       throw Object.assign(fail(503,'GATEWAY_UNREACHABLE','Payment provider is unavailable. Your registration is saved; check payment status before retrying'),{definitiveGatewayRejection:false});
     }
