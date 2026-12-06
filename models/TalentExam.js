@@ -32,7 +32,7 @@ const settingsSchema=new Schema({
   feePaise:{type:Number,min:100,max:MAX_TALENT_FEE,validate:Number.isSafeInteger,default:DEFAULT_TALENT_FEE},
   importantDates:{type:[{_id:false,label:String,value:String}],default:[]},
   registrationOpen:{type:Boolean,default:false},registrationOpensAt:{type:Date,default:null},registrationClosesAt:{type:Date,default:null},examDate:{type:Date,default:null},
-  contactPhone:{type:String,default:'9826763101',maxlength:20},contactEmail:{type:String,default:'ajaybkg777@gmail.com',maxlength:254},
+  contactPhone:{type:String,default:'9203171375',maxlength:20},contactEmail:{type:String,default:'ajaybkg777@gmail.com',maxlength:254},
   contactAddress:{type:String,default:'Khargone, Madhya Pradesh',maxlength:1000},
   requireAdditionalDocument:{type:Boolean,default:false},additionalDocumentLabel:{type:String,default:'Supporting document',maxlength:180},
   updatedBy:{type:oid,ref:'AdminUser'},
