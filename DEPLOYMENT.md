@@ -112,3 +112,9 @@ The organisation brand is BKG CLASSES across public pages, the admin portal, tra
 ## Eligible classes
 
 Talent Search supports Classes 1 through 12. Public registration choices use the saved exam settings; backend profile/schema validation, admin eligible-class choices, filters and class-wise exports support all twelve classes. Existing student registrations and payment amounts are preserved.
+
+### Scheduled Render health checks
+
+`.github/workflows/render-health.yml` requests the public `/api/v1/health` endpoint every ten minutes, at minutes 7, 17, 27, 37, 47 and 57 UTC. It also runs when its file is pushed and supports Run workflow in GitHub Actions. No credentials or database writes are involved. Scheduled workflows run only from the repository default branch; keep this file on that branch and enable Actions.
+
+This is best-effort monitoring, not an uptime guarantee: GitHub can delay scheduled jobs or disable inactive public-repository schedules, and Render still applies its free instance-hour limits. Use a paid Render service instance when guaranteed removal of idle spin-down is required.
