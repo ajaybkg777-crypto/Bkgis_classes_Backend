@@ -54,8 +54,17 @@ test('CMS publishing, real academic totals, enquiries, uploads and payment verif
     assert.equal((await mutate('post','admin/manage/admissions',{studentId:new mongoose.Types.ObjectId().toString(),courseId})).status,400);
   });
   await t.test('enquiries persist and private notices are not exposed',async()=>{
-    assert.equal((await request(app).post('/api/v1/public/enquiries').send({name:'Parent',mobile:'9826763101',message:'Please contact me'})).status,201);
-    assert.equal((await agent.get('/api/v1/admin/manage/enquiries')).body.data.total,1);
+    const enquiry=await request(app).post('/api/v1/public/enquiries').send({name:'Parent',mobile:'9826763101',email:'parent@example.test',message:'Please contact me'});assert.equal(enquiry.status,201);assert.match(enquiry.body.data.id,/^[a-f0-9]{24}$/);
+    const saved=(await agent.get('/api/v1/admin/manage/enquiries')).body.data;assert.equal(saved.total,1);assert.equal(saved.items[0].message,'Please contact me');assert.equal(saved.items[0].email,'parent@example.test');assert.equal(saved.items[0].status,'new');assert.ok(saved.items[0].createdAt);
+    assert.equal((await request(app).get('/api/v1/admin/manage/enquiries')).status,401);
+    assert.equal((await agent.get('/api/v1/admin/manage/enquiries?status=new')).body.data.total,1);
+    assert.equal((await agent.get('/api/v1/admin/manage/enquiries?status=closed')).body.data.total,0);
+    assert.equal((await agent.get('/api/v1/admin/manage/enquiries?status=invalid')).status,400);
+    assert.equal((await mutate('patch','admin/manage/enquiries/'+enquiry.body.data.id,{status:'contacted'})).status,200);
+    assert.equal((await agent.get('/api/v1/admin/manage/enquiries?status=contacted')).body.data.total,1);
+    assert.equal((await mutate('patch','admin/manage/enquiries/'+enquiry.body.data.id,{status:'closed'})).status,200);
+    assert.equal((await agent.get('/api/v1/admin/manage/enquiries?status=closed')).body.data.total,1);
+
     for(const audience of ['all','staff','students'])assert.equal((await mutate('post','admin/manage/notifications',{title:audience,message:'Notice',audience,published:true})).status,201);
     const notices=(await request(app).get('/api/v1/public/announcements')).body.data.items;assert.equal(notices.length,1);assert.equal(notices[0].title,'all');
   });

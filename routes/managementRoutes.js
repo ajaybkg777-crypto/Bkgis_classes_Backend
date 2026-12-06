@@ -19,7 +19,7 @@ export const resources = {
   attempts: { title: 'Exam Attempts & Marks', model: Models.ExamAttempt, fields: {studentId:ref('Student','students',true),examId:ref('Exam','exams',true),status:choices('Status',['in_progress','submitted','evaluated']),percentage:number('Percentage',0,100)} },
   payments: { title: 'Payments', model: Models.Payment, fields: { studentId:ref('Student','students',true),amountPaise:{...number('Amount (INR)',1,Number.MAX_SAFE_INTEGER,true),scale:100},method:choices('Method',['cash','upi','bank']),status:choices('Status',['pending','approved','rejected']) } },
   notifications: { title:'Announcements & Notifications',model:Models.Notification,fields:{title:text('Title',true),message:{...text('Message',true,2000),type:'textarea'},audience:choices('Audience',['staff','students','all']),published:{label:'Published (all = public website)',type:'boolean'}} },
-  enquiries: { title:'Website Enquiries',model:Enquiry,fields:{name:text('Name',true),mobile:text('Mobile',true,20),email:text('Email',false,254),message:{...text('Message',true,2000),type:'textarea'},status:choices('Status',['new','contacted','closed'])} },
+  enquiries: { title:'Callback requests & website enquiries',model:Enquiry,fields:{name:text('Name',true),mobile:text('Mobile',true,20),email:text('Email',false,254),message:{...text('Message',true,2000),type:'textarea'},status:choices('Status',['new','contacted','closed'])} },
 };
 const referenceModels = { ...Object.fromEntries(Object.entries(resources).map(([key, r]) => [key,r.model])), courses:Models.Course };
 const instituteScope=resource=>resource==='students'?{source:{$ne:'talent'}}:resource==='payments'?{kind:{$ne:'talent'}}:{};
@@ -80,6 +80,10 @@ export function managementRoutes(config) {
     const stringFields = Object.entries(req.resource.fields).filter(([,f])=>['text','textarea'].includes(f.type)).map(([k])=>k);
     const filter = q && stringFields.length ? {$or:stringFields.map(k=>({[k]:{$regex:q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$options:'i'}}))} : {};
     const Model = req.resource.model;
+    if(req.resourceKey==='enquiries'&&req.query.status!==undefined){
+      if(typeof req.query.status!=='string'||!['new','contacted','closed'].includes(req.query.status))throw fail(400,'INVALID_STATUS','Choose a valid enquiry status');
+      filter.status=req.query.status;
+    }
     Object.assign(filter,instituteScope(req.resourceKey));
     const [items,total] = await Promise.all([Model.find(serverFilter(filter)).sort({createdAt:-1,_id:-1}).skip((page-1)*pageSize).limit(pageSize).lean(),Model.countDocuments(serverFilter(filter))]);
     res.json({data:{items,total,page,pageSize}});
