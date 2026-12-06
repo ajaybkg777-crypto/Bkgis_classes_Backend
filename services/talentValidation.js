@@ -9,6 +9,8 @@ Object.assign(profileRules,{fatherOccupation:["Father's occupation",180],motherO
 const familyFields=['fatherOccupation','motherOccupation','fatherMobile','motherMobile','fatherEmail','motherEmail'];
 export function validateProfile(body,{requireFamilyDetails=false}={}){
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!Object.hasOwn(profileRules,k)))throw fail(400,'INVALID_PROFILE','Invalid student details');
+  // New forms collect the father's number once; retain the legacy contact field internally.
+  if(body.parentMobile===undefined||body.parentMobile==='')body={...body,parentMobile:body.fatherMobile};
   const out={},errors={};
   for(const[key,[label,max]]of Object.entries(profileRules)){
     const value=body[key];if(familyFields.includes(key)&&(value===undefined||value==='')&&(!requireFamilyDetails||key.endsWith('Email'))){if(value==='')out[key]='';continue;}if(typeof value!=='string'||!value.trim()||value.length>max||/[\x00-\x1f\x7f]/.test(value)){errors[key]=label+' is required and must be valid';continue;}out[key]=value.trim().normalize('NFKC');

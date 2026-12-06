@@ -9,7 +9,7 @@ import { talentFilter,canRegister,canPay } from '../routes/talentRoutes.js';
 const profile={name:'Test Student',fatherName:'Test Father',fatherOccupation:'Teacher',fatherMobile:'9876543210',fatherEmail:'father@example.test',motherOccupation:'Teacher',motherMobile:'9123456789',motherEmail:'mother@example.test',motherName:'Test Mother',dateOfBirth:'2014-01-02',gender:'Female',className:'6',schoolName:'Test School',board:'CBSE',mobile:'9826763101',parentMobile:'9876543210',email:'test@example.test',state:'Madhya Pradesh',district:'Khargone',city:'Khargone',address:'Test address',pinCode:'451001'};
 test('talent profiles validate every required field and reject query operators and malformed dates',()=>{
   assert.equal(validateProfile(profile).name,profile.name);
-  for(const key of Object.keys(profile).filter(k=>!['fatherOccupation','fatherMobile','fatherEmail','motherOccupation','motherMobile','motherEmail'].includes(k))){const body={...profile};delete body[key];assert.throws(()=>validateProfile(body),{status:400},key);}
+  for(const key of Object.keys(profile).filter(k=>!['parentMobile','fatherOccupation','fatherMobile','fatherEmail','motherOccupation','motherMobile','motherEmail'].includes(k))){const body={...profile};delete body[key];assert.throws(()=>validateProfile(body),{status:400},key);}
   for(const patch of [{name:{$ne:''}},{mobile:'1234567890'},{parentMobile:'9876'},{pinCode:'000000'},{email:'invalid'},{className:'4'},{gender:'invalid'},{dateOfBirth:'2014-02-30'},{dateOfBirth:'2099-01-01'},{amount:1}])assert.throws(()=>validateProfile({...profile,...patch}),{status:400});
   assert.equal(fingerprint(profile),fingerprint({...profile,name:' TEST   student '}));
   assert.notEqual(fingerprint(profile),fingerprint({...profile,parentMobile:'9123456789'}));
@@ -49,4 +49,11 @@ test('public registration cannot bypass closed database or trusted origin and ad
 test('SMTP diagnostics are never accessible without an admin session',async()=>{
  const app=createApp({origins:['https://bkgclasses.in']});
  assert.equal((await request(app).post('/api/v1/admin/talent/email-check').set('Origin','https://bkgclasses.in').send({})).status,401);
+});
+
+test('new registrations reuse the father contact without requiring a second guardian number',()=>{
+ const {parentMobile,...singleContact}=profile;
+ assert.equal(validateProfile(singleContact,{requireFamilyDetails:true}).parentMobile,profile.fatherMobile);
+ assert.equal(validateProfile({...singleContact,parentMobile:''},{requireFamilyDetails:true}).parentMobile,profile.fatherMobile);
+ assert.equal(validateProfile({...profile,parentMobile:'9123456789'}).parentMobile,'9123456789');
 });
