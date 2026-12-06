@@ -45,3 +45,8 @@ test('public registration cannot bypass closed database or trusted origin and ad
   for(const endpoint of ['settings','dashboard','registrations','payments','duplicates','export'])assert.equal((await request(app).get('/api/v1/admin/talent/'+endpoint)).status,401);
   assert.equal((await request(app).post('/api/v1/talent/webhook').set('Content-Type','application/json').send('{"event":"payment.captured"}')).status,400);
 });
+
+test('SMTP diagnostics are never accessible without an admin session',async()=>{
+ const app=createApp({origins:['https://bkgclasses.in']});
+ assert.equal((await request(app).post('/api/v1/admin/talent/email-check').set('Origin','https://bkgclasses.in').send({})).status,401);
+});

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { TalentDelivery,TalentRegistration } from '../models/TalentExam.js';
 import { serverFilter } from '../utils/serverFilter.js';
 import { readStudentPassword,createPasswordSetup } from './talentCredentials.js';
-import { emailReady,sendTalentEmail } from './talentEmail.js';
+import { emailFailureDetails,emailReady,sendTalentEmail } from './talentEmail.js';
 export async function enqueueTalentConfirmation(registration,{resend=false}={}){
   if(registration.registrationStatus!=='REGISTRATION_CONFIRMED')return;
   for(const channel of ['email','sms']){
@@ -53,6 +53,6 @@ export async function deliverTalentNotifications(config,fetcher=fetch,emailSende
       if(typeof providerId!=='string'||!providerId)throw new Error('Missing provider confirmation');
       await TalentDelivery.updateOne({_id:row._id},{$set:{status:'provider_accepted',providerId,acceptedAt:new Date()},$unset:{lastErrorCode:1}});
       if(row.purpose==='credentials')await TalentRegistration.updateOne({_id:reg._id},{$unset:{credentialCiphertext:1,passwordSetupCiphertext:1}});
-    }catch(error){const rejected=['EAUTH','SMTP_REJECTED','PROVIDER_REJECTED'].includes(error.code)||(Number.isInteger(error.responseCode)&&error.responseCode>=400&&error.responseCode<=599);await TalentDelivery.updateOne({_id:row._id},{$set:{status:rejected?'failed':'unknown',lastErrorCode:rejected?'PROVIDER_REJECTED_REQUEST':'PROVIDER_OUTCOME_UNKNOWN'}});}
+    }catch(error){const failure=emailFailureDetails(error);await TalentDelivery.updateOne({_id:row._id},{$set:{status:failure.definitive?'failed':'unknown',lastErrorCode:failure.code}});}
   }
 }

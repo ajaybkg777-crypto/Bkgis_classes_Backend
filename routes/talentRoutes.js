@@ -19,7 +19,7 @@ import { initializeOfflineExam } from '../models/OfflineExam.js';
 import { offlineExamRoutes } from './offlineExamRoutes.js';
 import { studentAdmitCard } from '../services/offlineExam.js';
 import bcrypt from 'bcrypt';
-import { emailReady,emailProvider } from '../services/talentEmail.js';
+import { emailReady,emailProvider,verifyTalentEmail } from '../services/talentEmail.js';
 import { issueStudentCredentials,credentialResponse,verifyStudentPassword,createStudentSession,readStudentSession,createPasswordSetup } from '../services/talentCredentials.js';
 const limit=(count,windowMs=900000)=>rateLimit({windowMs,limit:count,standardHeaders:'draft-8',legacyHeaders:false,handler:(_req,res)=>res.status(429).json({error:{code:'RATE_LIMITED',message:'Too many requests. Please wait before trying again'}})});
 const upload=multer({storage:multer.memoryStorage(),limits:{files:2,fileSize:5*1024*1024,fields:3,fieldSize:20000}}).fields([{name:'photograph',maxCount:1},{name:'document',maxCount:1}]);
@@ -194,6 +194,12 @@ export function talentAdminRoutes(config){
   router.get('/registrations/:registrationId/receipt',async(req,res)=>serveReceipt(req.registration,res));
   router.get('/registrations/:registrationId/documents/:documentId',async(req,res)=>serveDocument(req.registration,req.params.documentId,res,config.talent||{}));
   router.use(requireOrigin(config.origins),requireCsrf);
+  router.post('/email-check',limit(3,60000),async(req,res)=>{
+    if(req.auth.user.role==='examination_manager')throw fail(403,'FORBIDDEN','Only an Admin can check email configuration');
+    if(Object.keys(req.body||{}).length)throw fail(400,'INVALID_REQUEST','This check does not accept email addresses or credentials');
+    const result=await verifyTalentEmail(config.talent||{});
+    res.json({data:result});
+  });
   router.patch('/settings/fee',async(req,res)=>{
     if(req.auth.user.role==='examination_manager')throw fail(403,'FORBIDDEN','Only an Admin can change the registration fee');
     const {feePaise,version}=req.body||{};

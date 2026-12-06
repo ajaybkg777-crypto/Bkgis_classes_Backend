@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emailReady,brevoTransportOptions,sendTalentEmail,emailHtml } from '../services/talentEmail.js';
+import { emailFailureDetails,verifyTalentEmail,emailReady,brevoTransportOptions,sendTalentEmail,emailHtml } from '../services/talentEmail.js';
 const config={emailProvider:'brevo',brevoUser:'synthetic-user',brevoKey:'synthetic-secret',emailFrom:'registration@example.test',emailFromName:'BKG Classes'};
 test('Brevo SMTP uses mandatory TLS and never reports unaccepted recipients as sent',async()=>{
   assert.equal(emailReady(config),true);assert.equal(emailReady({...config,brevoKey:''}),false);
@@ -15,4 +15,15 @@ test('email HTML escapes student-provided text and Resend remains available as a
   assert.ok(emailHtml('Title','<b>Student</b>').includes('&lt;b&gt;Student&lt;/b&gt;'));
   let request;const result=await sendTalentEmail({emailProvider:'resend',resendKey:'synthetic',emailFrom:'registration@example.test'},{to:'student@example.test',subject:'Test',text:'Saved',idempotencyKey:'unique'}, {fetcher:async(url,options)=>{request={url,options};return new Response(JSON.stringify({id:'resend-test'}),{status:200});}});
   assert.equal(result.providerId,'resend-test');assert.equal(request.options.headers['Idempotency-Key'],'unique');
+});
+
+test('SMTP diagnostics distinguish IP blocks and credentials without exposing provider responses',async()=>{
+  assert.equal(emailFailureDetails({code:'EAUTH',responseCode:525,response:'525 Unauthorized IP address'}).code,'SMTP_IP_NOT_AUTHORIZED');
+  assert.equal(emailFailureDetails({code:'EAUTH',responseCode:535}).code,'SMTP_AUTH_FAILED');
+  assert.equal(emailFailureDetails({code:'ETIMEDOUT'}).definitive,false);
+  assert.equal(emailFailureDetails({responseCode:550,response:'sender is not verified'}).code,'SMTP_SENDER_REJECTED');
+  let closed=false,sent=false;
+  const result=await verifyTalentEmail(config,{transportFactory:()=>({verify:async()=>{throw {code:'EAUTH',responseCode:535,response:'sensitive-value-must-not-escape'};},sendMail(){sent=true;},close(){closed=true;}})});
+  assert.equal(result.code,'SMTP_AUTH_FAILED');assert.equal(closed,true);assert.equal(sent,false);assert.ok(!JSON.stringify(result).includes('sensitive-value'));
+  assert.equal((await verifyTalentEmail(config,{transportFactory:()=>({verify:async()=>{},close(){}})})).success,true);
 });
