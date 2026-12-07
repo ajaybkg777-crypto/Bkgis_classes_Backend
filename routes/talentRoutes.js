@@ -1,3 +1,4 @@
+import { validRegistrationId,createRegistrationId } from '../services/talentIdentifiers.js';
 import { settingsFee,registrationFee,DEFAULT_TALENT_FEE } from '../config/talentFee.js';
 import express,{ Router } from 'express';
 import multer from 'multer';
@@ -38,7 +39,7 @@ export function canRegister(settings,config,now=new Date()){
 export const canPay=(settings,config)=>settings?.paymentHold===false&&talentReady(config);
 export function publicTalentRecord(reg){
   const row=reg.toObject?reg.toObject():reg;
-  return {registrationId:row.registrationId,profile:row.profile,registrationStatus:row.registrationStatus,paymentStatus:row.paymentStatus,amountPaise:registrationFee(row),currency:row.currency,createdAt:row.createdAt,confirmedAt:row.confirmedAt,refundAmountPaise:row.refundAmountPaise,revision:row.revision,requiresReview:row.requiresReview,
+  return {registrationId:row.registrationId,profile:row.profile,registrationStatus:row.registrationStatus,paymentStatus:row.paymentStatus,amountPaise:registrationFee(row),currency:row.currency,createdAt:row.createdAt,confirmedAt:row.confirmedAt,refundAmountPaise:row.refundAmountPaise,revision:row.revision,requiresReview:row.requiresReview,passwordChanged:(row.credentialVersion||1)>1,
     payment:row.currentPaymentId&&typeof row.currentPaymentId==='object'&&row.currentPaymentId.gatewayPaymentId?{transactionId:row.currentPaymentId.gatewayPaymentId,method:row.currentPaymentId.method,status:row.currentPaymentId.status,verifiedAt:row.currentPaymentId.paidAt||row.currentPaymentId.verifiedAt}:null,
     documents:row.documents.map(({id,type,mime,name,size})=>({id,type,mime,name,size})),orderState:row.orderState};
 }
@@ -58,14 +59,14 @@ export function talentPublicRoutes(config,databaseReady){
   });
   router.post('/login',requireOrigin(config.origins),limit(10),async(req,res)=>{
     const {registrationId,password}=req.body||{};
-    if(Object.keys(req.body||{}).some(k=>!['registrationId','password'].includes(k))||typeof registrationId!=='string'||!/^BKG-TSE-[A-F0-9]{14}$/.test(registrationId)||typeof password!=='string'||Buffer.byteLength(password,'utf8')>72||password.length<1)throw fail(401,'INVALID_STUDENT_LOGIN','Registration number or password is incorrect');
+    if(Object.keys(req.body||{}).some(k=>!['registrationId','password'].includes(k))||typeof registrationId!=='string'||!validRegistrationId(registrationId)||typeof password!=='string'||Buffer.byteLength(password,'utf8')>72||password.length<1)throw fail(401,'INVALID_STUDENT_LOGIN','Registration number or password is incorrect');
     const reg=await TalentRegistration.findOne({registrationId}).select('+passwordHash');
     if(!await verifyStudentPassword(reg,password))throw fail(401,'INVALID_STUDENT_LOGIN','Registration number or password is incorrect');
     res.json({data:{registrationId:reg.registrationId,accessToken:createStudentSession(reg,config),expiresIn:3600}});
   });
   router.post('/password-setup',requireOrigin(config.origins),limit(10),async(req,res)=>{
     const {registrationId,token,password}=req.body||{};
-    if(Object.keys(req.body||{}).some(k=>!['registrationId','token','password'].includes(k))||typeof registrationId!=='string'||!/^BKG-TSE-[A-F0-9]{14}$/.test(registrationId)||!validToken(token)||typeof password!=='string'||Buffer.byteLength(password)<10||Buffer.byteLength(password)>72)throw fail(400,'INVALID_PASSWORD_SETUP','Use a valid setup link and a password of 10 to 72 bytes');
+    if(Object.keys(req.body||{}).some(k=>!['registrationId','token','password'].includes(k))||typeof registrationId!=='string'||!validRegistrationId(registrationId)||!validToken(token)||typeof password!=='string'||password.length<10||Buffer.byteLength(password)>72)throw fail(400,'INVALID_PASSWORD_SETUP','Use a valid setup link and a password of 10 to 72 bytes');
     const filter={registrationId,passwordSetupHash:tokenHash(token),passwordSetupExpiresAt:{$gt:new Date()}};
     if(!await TalentRegistration.exists(serverFilter(filter)))throw fail(400,'INVALID_PASSWORD_SETUP','The password setup link is invalid, expired or already used. Contact BKG CLASSES for a new link');
     const passwordHash=await bcrypt.hash(password,12);
@@ -90,19 +91,19 @@ export function talentPublicRoutes(config,databaseReady){
     const issued=await issueStudentCredentials(settingsConfig);
     const documents=Object.values(req.files||{}).some(files=>files.length)?await saveTalentFiles(req.files,settingsConfig,false):[],session=await mongoose.startSession();let result;
     try{
-      await session.withTransaction(async()=>{
+      for(let numberAttempt=0;numberAttempt<5;numberAttempt++){try{await session.withTransaction(async()=>{
         const [student]=await Student.create([{name:profile.name,email:profile.email,mobile:profile.mobile,source:'talent',status:'inactive'}],{session});
-        [result]=await TalentRegistration.create([{registrationId:'BKG-TSE-'+randomBytes(7).toString('hex').toUpperCase(),studentId:student._id,amountPaise:settingsFee(settings),profile,fingerprint:fingerprint(profile),nameKey:normalizeName(profile.name),schoolKey:normalizeName(profile.schoolName),accessTokenHash:tokenHash(token),passwordHash:issued.passwordHash,credentialCiphertext:issued.credentialCiphertext,idempotencyKey,documents,consentAt:new Date()}],{session});
+        [result]=await TalentRegistration.create([{registrationId:(config.registrationIdFactory||createRegistrationId)(),studentId:student._id,amountPaise:settingsFee(settings),profile,fingerprint:fingerprint(profile),nameKey:normalizeName(profile.name),schoolKey:normalizeName(profile.schoolName),accessTokenHash:tokenHash(token),passwordHash:issued.passwordHash,credentialCiphertext:issued.credentialCiphertext,idempotencyKey,documents,consentAt:new Date()}],{session});
         await TalentDelivery.create([{key:result.id+':credentials:email',registrationId:result._id,channel:'email',purpose:'credentials'}],{session});
         await AuditLog.create([{action:'talent-form-submitted',resource:'talent-exam',recordId:result.registrationId}],{session});
-      });
-    }catch(error){await removeTalentFiles(documents);if(error.code===11000){const replay=await TalentRegistration.findOne({idempotencyKey}).select('+accessTokenHash +credentialCiphertext');if(replay?.accessTokenHash===tokenHash(token))return res.json({data:{registration:publicTalentRecord(replay),credentials:credentialResponse(replay,settingsConfig)}});throw fail(409,'ALREADY_REGISTERED','A registration already exists for this student. Use your saved registration link or contact the BKG CLASSES office');}throw error;}
+      });break;}catch(error){if(error.code===11000&&error.keyPattern?.registrationId&&numberAttempt<4)continue;throw error;}}
+    }catch(error){await removeTalentFiles(documents);if(error.code===11000&&error.keyPattern?.registrationId)throw fail(503,'REGISTRATION_RETRY','Registration could not be saved. Please try again');if(error.code===11000){const replay=await TalentRegistration.findOne({idempotencyKey}).select('+accessTokenHash +credentialCiphertext');if(replay?.accessTokenHash===tokenHash(token))return res.json({data:{registration:publicTalentRecord(replay),credentials:credentialResponse(replay,settingsConfig)}});throw fail(409,'ALREADY_REGISTERED','A registration already exists for this student. Use your saved registration link or contact the BKG CLASSES office');}throw error;}
     finally{await session.endSession();}
     res.status(201).json({data:{registration:publicTalentRecord(result),credentials:{registrationId:result.registrationId,password:issued.password}}});
   });
   router.use('/registrations/:registrationId',async(req,_res,next)=>{
     const token=req.get('X-Registration-Token');
-    if(!/^BKG-TSE-[A-F0-9]{14}$/.test(req.params.registrationId)||typeof token!=='string'||token.length>2000)throw fail(404,'REGISTRATION_NOT_FOUND','Registration could not be found');
+    if(!validRegistrationId(req.params.registrationId)||typeof token!=='string'||token.length>2000)throw fail(404,'REGISTRATION_NOT_FOUND','Registration could not be found');
     const session=validToken(token)?null:readStudentSession(token,config);
     if(!validToken(token)&&(!session||session.registrationId!==req.params.registrationId))throw fail(404,'REGISTRATION_NOT_FOUND','Registration could not be found');
     const filter=validToken(token)?{registrationId:req.params.registrationId,accessTokenHash:tokenHash(token)}:{_id:session.sub,registrationId:req.params.registrationId,credentialVersion:session.version};
@@ -117,6 +118,23 @@ export function talentPublicRoutes(config,databaseReady){
   });
   router.get('/registrations/:registrationId/documents/:documentId',async(req,res)=>serveDocument(req.registration,req.params.documentId,res,settingsConfig));
   router.use(requireOrigin(config.origins));
+  router.post('/registrations/:registrationId/change-password',limit(5),async(req,res)=>{
+    const {currentPassword,newPassword}=req.body||{};
+    if(Object.keys(req.body||{}).some(key=>!['currentPassword','newPassword'].includes(key))||typeof currentPassword!=='string'||!currentPassword||Buffer.byteLength(currentPassword)>72||typeof newPassword!=='string'||newPassword.length<10||Buffer.byteLength(newPassword)>72)throw fail(400,'INVALID_PASSWORD','Enter your current password and a new password of at least 10 characters, up to 72 bytes');
+    const reg=await TalentRegistration.findById(req.registration._id).select('+passwordHash');
+    if((reg.credentialVersion||1)!==(req.registration.credentialVersion||1))throw fail(409,'PASSWORD_CHANGED','Your session changed. Sign in again');
+    if(!await verifyStudentPassword(reg,currentPassword))throw fail(400,'INCORRECT_PASSWORD','Your current password is incorrect');
+    if(await verifyStudentPassword(reg,newPassword))throw fail(400,'PASSWORD_UNCHANGED','Choose a different new password');
+    const passwordHash=await bcrypt.hash(newPassword,12),version=(reg.credentialVersion||1)+1,session=await mongoose.startSession();let updated;
+    try{await session.withTransaction(async()=>{
+      updated=await TalentRegistration.findOneAndUpdate({_id:reg._id,passwordHash:reg.passwordHash},{$set:{passwordHash,credentialVersion:version,accessTokenHash:tokenHash(randomBytes(32).toString('base64url'))},$unset:{credentialCiphertext:1,passwordSetupHash:1,passwordSetupCiphertext:1,passwordSetupExpiresAt:1}},{session,returnDocument:'after'});
+      if(!updated)throw fail(409,'PASSWORD_CHANGED','Your password changed in another session. Sign in again');
+      await TalentDelivery.updateMany(serverFilter({registrationId:reg._id,purpose:'credentials',status:{$in:['pending','not_configured','failed']}}),{$set:{status:'failed',lastErrorCode:'CREDENTIALS_SUPERSEDED'}},{session});
+      await TalentDelivery.create([{key:reg.id+':password-change:'+version,registrationId:reg._id,channel:'email',purpose:'password_changed'}],{session});
+      await AuditLog.create([{action:'student-password-changed',resource:'talent-exam',recordId:reg.registrationId}],{session});
+    });}finally{await session.endSession();}
+    res.json({data:{registrationId:updated.registrationId,accessToken:createStudentSession(updated,config),expiresIn:3600,message:'Password changed successfully. Use your new password next time you sign in.'}});
+  });
   router.post('/registrations/:registrationId/order',limit(12),async(req,res)=>{
     if(req.body&&Object.keys(req.body).length)throw fail(400,'INVALID_ORDER','The registration amount is set by the server');
     const settings=await TalentSettings.findOne({key:'talent-search'});
@@ -147,7 +165,7 @@ export function talentFilter(query){
   for(const key of ['paymentFrom','paymentTo'])if(query[key]){const value=query[key];const parsed=new Date(value+'T00:00:00+05:30');if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(parsed.getTime())||new Date(parsed.getTime()+19800000).toISOString().slice(0,10)!==value)throw fail(400,'INVALID_FILTER','Invalid payment date');filter.confirmedAt||={};filter.confirmedAt[key==='paymentFrom'?'$gte':'$lt']=key==='paymentFrom'?parsed:new Date(parsed.getTime()+86400000);}
   if(filter.confirmedAt?.$gte&&filter.confirmedAt?.$lt&&filter.confirmedAt.$gte>=filter.confirmedAt.$lt)throw fail(400,'INVALID_FILTER','Invalid payment date range');
   for(const key of ['from','to'])if(query[key]){if(!/^\d{4}-\d{2}-\d{2}$/.test(query[key]))throw fail(400,'INVALID_FILTER','Invalid date range');const date=new Date(query[key]+'T00:00:00+05:30');if(!Number.isFinite(date.getTime())||new Date(date.getTime()+19800000).toISOString().slice(0,10)!==query[key])throw fail(400,'INVALID_FILTER','Invalid date');filter.createdAt||={};filter.createdAt[key==='from'?'$gte':'$lt']=key==='from'?date:new Date(date.getTime()+86400000);}
-  if(query.ids){const ids=query.ids.split(',');if(ids.length>2000||ids.some(id=>!/^BKG-TSE-[A-F0-9]{14}$/.test(id)))throw fail(400,'INVALID_FILTER','Invalid selected records');filter.registrationId={$in:ids};}
+  if(query.ids){const ids=query.ids.split(',');if(ids.length>2000||ids.some(id=>!validRegistrationId(id)))throw fail(400,'INVALID_FILTER','Invalid selected records');filter.registrationId={$in:ids};}
   if(filter.createdAt?.$gte&&filter.createdAt?.$lt&&filter.createdAt.$gte>=filter.createdAt.$lt)throw fail(400,'INVALID_FILTER','Start date must not follow the end date');
   return filter;
 }
@@ -189,7 +207,7 @@ export function talentAdminRoutes(config){
   });
   router.get('/duplicates',async(_req,res)=>{const items=await TalentRegistration.aggregate([{$group:{_id:{name:'$nameKey',dob:'$profile.dateOfBirth',school:'$schoolKey'},count:{$sum:1},registrationIds:{$push:'$registrationId'}}},{$match:{count:{$gt:1}}},{$limit:100}]);res.json({data:{items}});});
   router.get('/export',limit(12),async(req,res)=>{const rows=await reportRows(talentFilter(req.query)),workbook=await talentWorkbook(rows);const buffer=await talentWorkbookBuffer(workbook);await AuditLog.create({actor:req.auth.user._id,action:'talent-excel-export',resource:'talent-exam',details:{count:rows.length}});res.set({'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="BKG-Talent-Search-Report.xlsx"','Cache-Control':'private, no-store'}).send(Buffer.from(buffer));});
-  router.use('/registrations/:registrationId',async(req,_res,next)=>{if(!/^BKG-TSE-[A-F0-9]{14}$/.test(req.params.registrationId))throw fail(404,'NOT_FOUND','Registration not found');req.registration=await TalentRegistration.findOne({registrationId:req.params.registrationId}).populate('currentPaymentId');if(!req.registration)throw fail(404,'NOT_FOUND','Registration not found');next();});
+  router.use('/registrations/:registrationId',async(req,_res,next)=>{if(!validRegistrationId(req.params.registrationId))throw fail(404,'NOT_FOUND','Registration not found');req.registration=await TalentRegistration.findOne({registrationId:req.params.registrationId}).populate('currentPaymentId');if(!req.registration)throw fail(404,'NOT_FOUND','Registration not found');next();});
   router.get('/registrations/:registrationId',async(req,res)=>{const [payments,notifications]=await Promise.all([TalentPayment.find({kind:'talent',registrationId:req.registration._id}).sort({gatewayCreatedAt:-1}).lean(),TalentDelivery.find({registrationId:req.registration._id}).sort({createdAt:-1}).select('channel purpose status providerId acceptedAt lastErrorCode createdAt').lean()]);res.json({data:{registration:publicTalentRecord(req.registration),payments,notifications}});});
   router.get('/registrations/:registrationId/receipt',async(req,res)=>serveReceipt(req.registration,res));
   router.get('/registrations/:registrationId/documents/:documentId',async(req,res)=>serveDocument(req.registration,req.params.documentId,res,config.talent||{}));
@@ -238,8 +256,7 @@ export function talentAdminRoutes(config){
       await TalentRegistration.updateOne(serverFilter({_id:reg._id,passwordHash:{$exists:false}}),{$set:{passwordHash:issued.passwordHash,credentialCiphertext:issued.credentialCiphertext,credentialVersion:1}});
       reg=await TalentRegistration.findById(reg._id).select('+credentialCiphertext');
     }
-    if(config.talent?.emailLoginMode==='setup'){const setup=createPasswordSetup(config.talent);const {token,...fields}=setup;await TalentRegistration.updateOne({_id:reg._id},{$set:fields});}
-    else if(!reg.credentialCiphertext)throw fail(409,'CREDENTIALS_UNAVAILABLE','Login credentials were already emailed or are unavailable for this older registration');
+    if(!reg.credentialCiphertext){const setup=createPasswordSetup(config.talent);const {token,...fields}=setup;await TalentRegistration.updateOne({_id:reg._id},{$set:fields});}
     await TalentDelivery.updateOne({key:reg.id+':credentials:email'},{$set:{status:'pending'},$setOnInsert:{registrationId:reg._id,purpose:'credentials',channel:'email'}},{upsert:true});
     await AuditLog.create({actor:req.auth.user._id,action:'student-login-email-retry',resource:'talent-exam',recordId:reg.registrationId});res.status(202).json({data:{message:'Login email queued. Check provider status in the notification history'}});
   });

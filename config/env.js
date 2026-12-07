@@ -22,11 +22,10 @@ export function readConfig(env = process.env) {
   if (typeof jwtSecret !== 'string' || Buffer.byteLength(jwtSecret) < 32 || /^(change|replace|your|secret)/i.test(jwtSecret)) throw new Error('Set JWT_SECRET to a random secret of at least 32 bytes; run npm run setup');
   const trustProxyHops=Number(env.TRUST_PROXY_HOPS||0);
   if(!Number.isInteger(trustProxyHops)||trustProxyHops<0||trustProxyHops>5)throw new Error('TRUST_PROXY_HOPS must be 0..5');
-  const emailProvider=env.EMAIL_PROVIDER||'resend',brevoPort=Number(env.BREVO_SMTP_PORT||587),emailLoginMode=env.EMAIL_LOGIN_MODE||'password';
-  if(!['password','setup'].includes(emailLoginMode))throw new Error('EMAIL_LOGIN_MODE must be setup or password');
+  const emailProvider=env.EMAIL_PROVIDER||'resend',brevoPort=Number(env.BREVO_SMTP_PORT||587);
   if(!['brevo','resend'].includes(emailProvider))throw new Error('EMAIL_PROVIDER must be brevo or resend');
   if(![465,587,2525].includes(brevoPort))throw new Error('BREVO_SMTP_PORT must be 465, 587 or 2525');
   return Object.freeze({ nodeEnv, port, host: env.HOST || '127.0.0.1', mongoUri, origins, jwtSecret, trustProxyHops,
-    talent:Object.freeze({ emailProvider,brevoHost:env.BREVO_SMTP_HOST||'smtp-relay.brevo.com',brevoPort,brevoUser:env.BREVO_SMTP_USER||'',brevoKey:env.BREVO_SMTP_KEY||'',emailFromName:(env.EMAIL_FROM_NAME||'BKG CLASSES').replace(/^bkg classes$/i,'BKG CLASSES'),emailLoginMode,keyId:env.RAZORPAY_KEY_ID||'',keySecret:env.RAZORPAY_KEY_SECRET||'',webhookSecret:env.RAZORPAY_WEBHOOK_SECRET||'',previousWebhookSecret:env.RAZORPAY_WEBHOOK_PREVIOUS_SECRET||'',fileKey:env.FILE_ENCRYPTION_KEY||'',publicSiteUrl:env.PUBLIC_SITE_URL||origins[0],resendKey:env.RESEND_API_KEY||'',emailFrom:env.EMAIL_FROM||'',twilioSid:env.TWILIO_ACCOUNT_SID||'',twilioToken:env.TWILIO_AUTH_TOKEN||'',twilioFrom:env.TWILIO_FROM||'' }),
+    talent:Object.freeze({ emailProvider,brevoHost:env.BREVO_SMTP_HOST||'smtp-relay.brevo.com',brevoPort,brevoUser:env.BREVO_SMTP_USER||'',brevoKey:env.BREVO_SMTP_KEY||'',emailFromName:(env.EMAIL_FROM_NAME||'BKG CLASSES').replace(/^bkg classes$/i,'BKG CLASSES'),keyId:env.RAZORPAY_KEY_ID||'',keySecret:env.RAZORPAY_KEY_SECRET||'',webhookSecret:env.RAZORPAY_WEBHOOK_SECRET||'',previousWebhookSecret:env.RAZORPAY_WEBHOOK_PREVIOUS_SECRET||'',fileKey:env.FILE_ENCRYPTION_KEY||'',publicSiteUrl:env.PUBLIC_SITE_URL||origins[0],resendKey:env.RESEND_API_KEY||'',emailFrom:env.EMAIL_FROM||'',twilioSid:env.TWILIO_ACCOUNT_SID||'',twilioToken:env.TWILIO_AUTH_TOKEN||'',twilioFrom:env.TWILIO_FROM||'' }),
   });
 }

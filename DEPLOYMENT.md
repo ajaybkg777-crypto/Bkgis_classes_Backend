@@ -124,3 +124,11 @@ This is best-effort monitoring, not an uptime guarantee: GitHub can delay schedu
 All public contact numbers use 9203171375; WhatsApp uses https://wa.me/919203171375. Live CMS settings are updated separately from frontend defaults. Student/parent phone records are preserved. Public registration, review, login, test checkout cancellation, receipts and admit-card downloads were checked at 320, 390, 768, 1024, 1440 and 1920 pixels with synthetic data, plus the production CSP. Small phone date fields, review/Edit buttons and submission actions fit inside their containers.
 
 See SECURITY_REVIEW.md for security changes and required credential rotation.
+
+### Student credential release
+
+New registrations receive a 12-character readable random ID (`BKG-` plus eight characters) and a cryptographically generated 10-character password. Old `BKG-TSE-` IDs remain valid. Database uniqueness and bounded retries protect short-ID collisions.
+
+The first login email includes the generated password in a responsive, escaped credential card. After provider acceptance, recoverable initial credentials are removed; the original password hash remains valid until changed. Subsequent admin email retries use a single-use reset link. `EMAIL_LOGIN_MODE` is obsolete and is no longer needed, including installations that previously used `setup`.
+
+Password change requires the current password plus the authenticated private registration session and trusted origin. Successful changes atomically replace the bcrypt hash, remove old encrypted/setup credentials, invalidate older sessions/private tokens, cancel pending initial-credential mail and enqueue a password-change notice. The chosen new password is never stored as plaintext or included in that notice. Failed changes leave the existing password intact.

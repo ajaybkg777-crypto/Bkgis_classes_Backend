@@ -1,10 +1,11 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { randomBytes,createCipheriv,createDecipheriv,hkdfSync,createHash } from 'node:crypto';
+import { randomBytes,randomInt,createCipheriv,createDecipheriv,hkdfSync,createHash } from 'node:crypto';
 const dummyHash=bcrypt.hashSync('unusable-talent-login-placeholder',12);
 const key=config=>Buffer.from(hkdfSync('sha256',Buffer.from(config.fileKey,'hex'),Buffer.alloc(0),'BKG student login credentials',32));
 export async function issueStudentCredentials(config){
-  const password=randomBytes(15).toString('base64url'),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key(config),iv);
+  const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  const password=Array.from({length:10},()=>alphabet[randomInt(alphabet.length)]).join(''),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key(config),iv);
   const encrypted=Buffer.concat([cipher.update(password,'utf8'),cipher.final()]);
   return {password,passwordHash:await bcrypt.hash(password,12),credentialCiphertext:Buffer.concat([iv,cipher.getAuthTag(),encrypted]).toString('base64')};
 }

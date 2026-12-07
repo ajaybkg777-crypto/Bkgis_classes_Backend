@@ -1,3 +1,4 @@
+import { registrationIdPattern } from '../services/talentIdentifiers.js';
 import mongoose from 'mongoose';
 import { LEGACY_TALENT_FEE,DEFAULT_TALENT_FEE,MAX_TALENT_FEE } from '../config/talentFee.js';
 const {Schema}=mongoose, oid=Schema.Types.ObjectId;
@@ -40,7 +41,7 @@ const settingsSchema=new Schema({
 export const TalentSettings=mongoose.model('TalentSettings',settingsSchema);
 const documentSchema=new Schema({id:{type:String,required:true},type:{type:String,enum:['photograph','document'],required:true},diskName:{type:String,required:true},mime:{type:String,required:true},name:{type:String,required:true},size:{type:Number,required:true}},{_id:false,strict:'throw'});
 const registrationSchema=new Schema({
-  registrationId:{type:String,required:true,unique:true},examKey:{type:String,required:true,default:'talent-search'},
+  registrationId:{type:String,required:true,unique:true,match:registrationIdPattern},examKey:{type:String,required:true,default:'talent-search'},
   studentId:{type:oid,ref:'Student',required:true},
   profile:{name:{type:String,required:true,maxlength:180},mobile:{type:String,required:true,maxlength:10},email:{type:String,required:true,maxlength:254},...profileFields},
   fingerprint:{type:String,required:true},nameKey:{type:String,required:true},schoolKey:{type:String,required:true},
@@ -73,7 +74,7 @@ const eventSchema=new Schema({eventId:{type:String,required:true,unique:true},ev
 export const TalentWebhookEvent=mongoose.model('TalentWebhookEvent',eventSchema);
 export const TalentDelivery=mongoose.model('TalentDelivery',new Schema({
   key:{type:String,required:true,unique:true},registrationId:{type:oid,ref:'TalentRegistration',required:true,index:true},channel:{type:String,enum:['email','sms'],required:true},
-  purpose:{type:String,enum:['confirmation','credentials'],default:'confirmation'},
+  purpose:{type:String,enum:['confirmation','credentials','password_changed'],default:'confirmation'},
   status:{type:String,enum:['pending','sending','provider_accepted','not_configured','failed','unknown'],default:'pending'},
   providerId:String,attempts:{type:Number,default:0},leaseUntil:Date,lastErrorCode:String,acceptedAt:Date,
 },{...options,collection:'talent_notification_deliveries'}));

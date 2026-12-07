@@ -59,7 +59,7 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
   await t.test('student form persists once, private documents are encrypted and duplicate records are blocked',async()=>{
     assert.equal((await submit({...profile,mobile:'123'})).status,400);
     assert.equal((await submit(profile,token,randomUUID(),Buffer.from('<svg/>'))).status,400);
-    const response=await submit();assert.equal(response.status,201,JSON.stringify(response.body));id=response.body.data.registration.registrationId;studentPassword=response.body.data.credentials.password;assert.ok(studentPassword.length>=20);assert.match(id,/^BKG-TSE-[A-F0-9]{14}$/);
+    const response=await submit();assert.equal(response.status,201,JSON.stringify(response.body));id=response.body.data.registration.registrationId;studentPassword=response.body.data.credentials.password;assert.equal(studentPassword.length,10);assert.match(id,/^BKG-[A-HJ-NP-Z2-9]{8}$/);
     assert.equal((await submit()).body.data.registration.registrationId,id);
     assert.equal((await submit(profile,randomBytes(32).toString('base64url'),randomUUID())).status,409);
     assert.equal(await TalentRegistration.countDocuments(),1);assert.equal(await Student.countDocuments({source:'talent'}),1);

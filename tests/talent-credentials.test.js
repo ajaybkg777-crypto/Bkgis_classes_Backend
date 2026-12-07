@@ -6,7 +6,7 @@ import { issueStudentCredentials,readStudentPassword,verifyStudentPassword,creat
 test('student passwords are random, hashed and encrypted; sessions reject expiry and incorrect scopes',async()=>{
   const config={fileKey:randomBytes(32).toString('hex'),jwtSecret:randomBytes(48).toString('hex')};
   const first=await issueStudentCredentials(config),second=await issueStudentCredentials(config);
-  assert.notEqual(first.password,second.password);assert.notEqual(first.passwordHash,first.password);assert.equal(readStudentPassword(first.credentialCiphertext,config),first.password);
+  assert.equal(first.password.length,10);assert.match(first.password,/^[A-HJ-NP-Za-hjkmnp-z2-9]{10}$/);assert.notEqual(first.password,second.password);assert.notEqual(first.passwordHash,first.password);assert.equal(readStudentPassword(first.credentialCiphertext,config),first.password);
   assert.equal(await verifyStudentPassword(first,first.password),true);assert.equal(await verifyStudentPassword(first,'incorrect'),false);assert.equal(await verifyStudentPassword(null,first.password),false);
   const reg={_id:'a'.repeat(24),registrationId:'BKG-TSE-00000000000000',credentialVersion:1},token=createStudentSession(reg,config),session=readStudentSession(token,config);
   assert.equal(session.registrationId,reg.registrationId);assert.equal(session.exp-session.iat,3600);

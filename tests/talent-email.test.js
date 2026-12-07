@@ -27,3 +27,5 @@ test('SMTP diagnostics distinguish IP blocks and credentials without exposing pr
   assert.equal(result.code,'SMTP_AUTH_FAILED');assert.equal(closed,true);assert.equal(sent,false);assert.ok(!JSON.stringify(result).includes('sensitive-value'));
   assert.equal((await verifyTalentEmail(config,{transportFactory:()=>({verify:async()=>{},close(){}})})).success,true);
 });
+
+test('professional credential cards escape every value and keep passwords out of links',()=>{const password='Gp4M7x2Q9r',html=emailHtml('Student login','Plain text','https://bkgclasses.in/talent-search/login',{actionLabel:'Open student portal',credentials:{studentName:'<img src=x onerror=alert(1)>',registrationId:'BKG-7M4K2P8R',password,fee:'INR 1.00'}});assert.ok(html.includes('&lt;img'));assert.ok(!html.includes('<img src=x'));assert.ok(html.includes('REGISTRATION NUMBER'));assert.ok(html.includes('PASSWORD'));assert.ok(html.includes('9203171375'));assert.ok(html.includes('ajaybkg777@gmail.com'));assert.ok(![...html.matchAll(/href="([^"]*)"/g)].some(match=>match[1].includes(password)));assert.ok(!emailHtml('Test','Text','javascript:alert(1)').includes('href="javascript:'));});
