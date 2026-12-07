@@ -13,7 +13,7 @@ test('liveness does not disclose database configuration and sets security header
   assert.equal(response.body.data.status, 'ok');
   assert.equal(response.headers['x-powered-by'], undefined);
   assert.ok(response.headers['content-security-policy']);
-  assert.equal(response.headers['cache-control'], 'no-store');
+  assert.equal(response.headers['cache-control'], 'private, no-store');
   assert.ok(response.headers['x-request-id']);
   assert.doesNotMatch(JSON.stringify(response.body), /mongodb|secret/i);
 });
@@ -55,3 +55,10 @@ test('configuration rejects missing URI, invalid port and origin paths', () => {
   assert.throws(() => readConfig({ ...config, JWT_SECRET: '' }), /JWT_SECRET/);
   assert.throws(() => readConfig({ ...config, NODE_ENV: 'production' }), /HTTPS/);
 });
+
+
+test('rejected origins and malformed API bodies are never cacheable',async()=>{
+ for(const response of [await request(app).get('/api/v1/health').set('Origin','https://evil.example'),await request(app).post('/api/v1/unknown').set('Content-Type','application/json').send('{bad')])assert.equal(response.headers['cache-control'],'private, no-store');
+});
+
+test('temporary service errors are useful but disclose no infrastructure details',async()=>{const offline=createApp({origins:[origin],databaseReady:()=>false});const response=await request(offline).get('/api/v1/public/site');assert.equal(response.status,503);assert.equal(response.body.error.code,'SERVICE_UNAVAILABLE');assert.doesNotMatch(JSON.stringify(response.body),/mongodb|mongodb.net|password|stack/i);});

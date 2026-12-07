@@ -58,7 +58,7 @@ export function talentPublicRoutes(config,databaseReady){
   });
   router.post('/login',requireOrigin(config.origins),limit(10),async(req,res)=>{
     const {registrationId,password}=req.body||{};
-    if(Object.keys(req.body||{}).some(k=>!['registrationId','password'].includes(k))||typeof registrationId!=='string'||!/^BKG-TSE-[A-F0-9]{14}$/.test(registrationId)||typeof password!=='string'||password.length>128||password.length<1)throw fail(401,'INVALID_STUDENT_LOGIN','Registration number or password is incorrect');
+    if(Object.keys(req.body||{}).some(k=>!['registrationId','password'].includes(k))||typeof registrationId!=='string'||!/^BKG-TSE-[A-F0-9]{14}$/.test(registrationId)||typeof password!=='string'||Buffer.byteLength(password,'utf8')>72||password.length<1)throw fail(401,'INVALID_STUDENT_LOGIN','Registration number or password is incorrect');
     const reg=await TalentRegistration.findOne({registrationId}).select('+passwordHash');
     if(!await verifyStudentPassword(reg,password))throw fail(401,'INVALID_STUDENT_LOGIN','Registration number or password is incorrect');
     res.json({data:{registrationId:reg.registrationId,accessToken:createStudentSession(reg,config),expiresIn:3600}});

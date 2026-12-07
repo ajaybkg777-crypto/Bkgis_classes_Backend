@@ -24,8 +24,8 @@ export function errorHandler(error, req, res, _next) {
     console.error(JSON.stringify({ requestId: req.requestId, code: 'INTERNAL_ERROR', status }));
   }
   res.status(status).json({ error: {
-    code: status >= 500 ? 'INTERNAL_ERROR' : code,
-    message: status >= 500 ? 'An unexpected error occurred' : status === 400 && !error.safeMessage ? 'Invalid request' : error.message,
+    code: status === 503 ? 'SERVICE_UNAVAILABLE' : status >= 500 ? 'INTERNAL_ERROR' : code,
+    message: status === 503 ? 'Online services are reconnecting. Please try again shortly.' : status >= 500 ? 'An unexpected error occurred' : status === 400 && !error.safeMessage ? 'Invalid request' : error.message,
     requestId: req.requestId,
     ...(status === 400 && error.code === 'INVALID_PROFILE' ? { fields: error.fields } : {}),
   } });

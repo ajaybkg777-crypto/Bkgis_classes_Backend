@@ -21,6 +21,7 @@ export const resources = {
   notifications: { title:'Announcements & Notifications',model:Models.Notification,fields:{title:text('Title',true),message:{...text('Message',true,2000),type:'textarea'},audience:choices('Audience',['staff','students','all']),published:{label:'Published (all = public website)',type:'boolean'}} },
   enquiries: { title:'Callback requests & website enquiries',model:Enquiry,fields:{name:text('Name',true),mobile:text('Mobile',true,20),email:text('Email',false,254),message:{...text('Message',true,2000),type:'textarea'},status:choices('Status',['new','contacted','closed'])} },
 };
+export function canReadReference(role,resource){const modules=moduleAccess[role]||[];return modules.some(key=>key===resource||Object.values(resources[key].fields).some(field=>field.type==='reference'&&field.resource===resource));}
 const referenceModels = { ...Object.fromEntries(Object.entries(resources).map(([key, r]) => [key,r.model])), courses:Models.Course };
 const instituteScope=resource=>resource==='students'?{source:{$ne:'talent'}}:resource==='payments'?{kind:{$ne:'talent'}}:{};
 const moduleAccess = {
@@ -64,7 +65,7 @@ export function managementRoutes(config) {
     const Model = referenceModels[req.params.resource];
     if(!Object.hasOwn(referenceModels,req.params.resource)) throw fail(404,'NOT_FOUND','Resource not found');
     // Only expose student identity options to staff who can manage student-linked records.
-    if (!moduleAccess[req.auth.user.role]?.length) throw fail(403,'FORBIDDEN','Permission denied');
+    if (!canReadReference(req.auth.user.role,req.params.resource)) throw fail(403,'FORBIDDEN','Permission denied');
     const items = await Model.find(serverFilter(instituteScope(req.params.resource))).select('name title').sort({name:1}).limit(1000).lean();
     res.json({data:{items}});
   });

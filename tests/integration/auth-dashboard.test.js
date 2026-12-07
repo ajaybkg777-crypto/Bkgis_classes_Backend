@@ -125,6 +125,8 @@ test('real MongoDB authentication, permissions, financial aggregates and session
       const client = request.agent(createApp(config)); assert.equal((await login(client, email)).status, 200);
       assert.equal((await client.get('/api/v1/admin/dashboard')).status, dashboardStatus);
       assert.equal((await client.get('/api/v1/admin/users')).status, 403);
+      assert.equal((await client.get('/api/v1/admin/manage/options/payments')).status,email==='admin@example.test'?200:403);
+      assert.equal((await client.get('/api/v1/admin/manage/options/students')).status,200);
     }
     const token = jwt.sign({ sid: new mongoose.Types.ObjectId().toString() }, 'wrong-secret', { subject: String(superUser._id), issuer: 'bkg-api', audience: 'bkg-admin' });
     assert.equal((await request(app).get('/api/v1/auth/me').set('Cookie', 'bkg_admin=' + token)).status, 401);

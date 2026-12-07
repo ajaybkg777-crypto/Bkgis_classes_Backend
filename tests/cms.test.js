@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import { defaults, validateContent } from '../routes/cmsRoutes.js';
-import { managementInput } from '../routes/managementRoutes.js';
+import { managementInput,canReadReference } from '../routes/managementRoutes.js';
 test('CMS rejects unsafe URLs and unknown keys while allowing text and empty lists', () => {
   for (const value of ['javascript:alert(1)','data:text/html,test','//evil.example']) assert.throws(()=>validateContent(value,'','image'),{status:400});
   assert.equal(validateContent('/media/photo.jpg','','image'),'/media/photo.jpg');
@@ -25,4 +25,10 @@ test('all website and management writes require an authenticated staff session',
   for(const url of ['/api/v1/admin/cms','/api/v1/admin/manage/schema','/api/v1/admin/manage/students','/api/v1/admin/manage/audit']) assert.equal((await request(app).get(url)).status,401);
   assert.equal((await request(app).put('/api/v1/admin/cms/Homepage').send({values:{}})).status,401);
   assert.equal((await request(app).get('/api/v1/public/site')).status,503);
+});
+
+test('reference options respect module permissions rather than exposing every resource',()=>{
+ assert.equal(canReadReference('examination_manager','students'),true);assert.equal(canReadReference('examination_manager','exams'),true);
+ for(const resource of ['payments','teachers','enquiries','notifications'])assert.equal(canReadReference('examination_manager',resource),false);
+ assert.equal(canReadReference('admission_manager','courses'),true);assert.equal(canReadReference('admission_manager','attempts'),false);assert.equal(canReadReference('unknown','students'),false);assert.equal(canReadReference('super_admin','payments'),true);
 });

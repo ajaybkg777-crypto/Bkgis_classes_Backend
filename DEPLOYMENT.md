@@ -118,3 +118,9 @@ Talent Search supports Classes 1 through 12. Public registration choices use the
 `.github/workflows/render-health.yml` requests the public `/api/v1/health` endpoint every ten minutes, at minutes 7, 17, 27, 37, 47 and 57 UTC. It also runs when its file is pushed and supports Run workflow in GitHub Actions. No credentials or database writes are involved. Scheduled workflows run only from the repository default branch; keep this file on that branch and enable Actions.
 
 This is best-effort monitoring, not an uptime guarantee: GitHub can delay scheduled jobs or disable inactive public-repository schedules, and Render still applies its free instance-hour limits. Use a paid Render service instance when guaranteed removal of idle spin-down is required.
+
+### Contact and responsive release
+
+All public contact numbers use 9203171375; WhatsApp uses https://wa.me/919203171375. Live CMS settings are updated separately from frontend defaults. Student/parent phone records are preserved. Public registration, review, login, test checkout cancellation, receipts and admit-card downloads were checked at 320, 390, 768, 1024, 1440 and 1920 pixels with synthetic data, plus the production CSP. Small phone date fields, review/Edit buttons and submission actions fit inside their containers.
+
+See SECURITY_REVIEW.md for security changes and required credential rotation.

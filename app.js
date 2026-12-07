@@ -17,10 +17,10 @@ export function createApp(config = {}) {
   const ready = config.databaseReady || isDatabaseReady;
   app.disable('x-powered-by');
   if(config.trustProxyHops)app.set('trust proxy',config.trustProxyHops);
+  app.use('/api', (_req,res,next)=>{res.set('Cache-Control','private, no-store');next();});
   app.use(requestContext, helmet(), cors({ credentials: true, origin(origin, done) { done(origin && !config.origins?.includes(origin) ? fail(403, 'ORIGIN_DENIED', 'Origin not allowed') : null, true); } }));
   app.post('/api/v1/talent/webhook',...talentWebhookRoute(config));
   app.use(express.json({ limit: '1mb' }));
-  app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use('/api/v1', healthRoutes(ready));
   app.use('/api/v1/auth', authRoutes(config));
   app.use('/api/v1/public', publicCourseRoutes(ready), cmsPublicRoutes(ready));
