@@ -11,6 +11,7 @@ import { TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,Tale
 import { requireAuth,requireOrigin,requireCsrf,fail } from '../middleware/auth.js';
 import { validateProfile,fingerprint,normalizeName,tokenHash,validToken,settingsInput } from '../services/talentValidation.js';
 import { gatewayReady,razorpayGateway,signatureMatches } from '../services/talentGateway.js';
+import { paymentActivationRequired,verifyPaymentConnection } from '../services/talentActivation.js';
 import { ensureTalentOrder,syncTalentPayment,reconcileTalentRegistration,handleTalentWebhook } from '../services/talentPayments.js';
 import { saveTalentFiles,removeTalentFiles,readTalentFile } from '../services/talentFiles.js';
 import { talentWorkbook,talentWorkbookBuffer,talentReceipt } from '../services/talentReports.js';
@@ -212,6 +213,13 @@ export function talentAdminRoutes(config){
   router.get('/registrations/:registrationId/receipt',async(req,res)=>serveReceipt(req.registration,res));
   router.get('/registrations/:registrationId/documents/:documentId',async(req,res)=>serveDocument(req.registration,req.params.documentId,res,config.talent||{}));
   router.use(requireOrigin(config.origins),requireCsrf);
+  router.post('/payment-check',limit(3,60000),async(req,res)=>{
+    if(req.auth.user.role==='examination_manager')throw fail(403,'FORBIDDEN','Only an Admin can check payment configuration');
+    if(Object.keys(req.body||{}).length)throw fail(400,'INVALID_REQUEST','This check does not accept payment details or credentials');
+    // Read-only authentication check: no order, registration or charge is created.
+    await verifyPaymentConnection(gateway);
+    res.json({data:{success:true,mode:config.talent?.keyId?.startsWith('rzp_live_')?'live':'test',message:'Razorpay connection verified. No payment was created or charged.'}});
+  });
   router.post('/email-check',limit(3,60000),async(req,res)=>{
     if(req.auth.user.role==='examination_manager')throw fail(403,'FORBIDDEN','Only an Admin can check email configuration');
     if(Object.keys(req.body||{}).length)throw fail(400,'INVALID_REQUEST','This check does not accept email addresses or credentials');
@@ -232,12 +240,13 @@ export function talentAdminRoutes(config){
     if(req.auth.user.role==='examination_manager')throw fail(403,'FORBIDDEN','Only an Admin can change examination settings');
     const {settings,version}=req.body||{};if(!Number.isSafeInteger(version))throw fail(400,'INVALID_VERSION','Reload exam settings');const input=settingsInput(settings);
     const current=await TalentSettings.findOne({key:'talent-search'});const merged={...current.toObject(),...input};
+    if(current.version!==version)throw fail(409,'SETTINGS_CONFLICT','Settings changed in another editor. Reload before saving');
     if(merged.registrationClosesAt&&merged.registrationOpensAt&&merged.registrationClosesAt<merged.registrationOpensAt)throw fail(400,'INVALID_DATES','Registration close date must follow the open date');
     if(merged.reportingTime&&merged.examDate&&merged.reportingTime>merged.examDate)throw fail(400,'INVALID_DATES','Reporting time must not follow the examination start time');
+    if(merged.examDate&&merged.registrationClosesAt&&merged.examDate<merged.registrationClosesAt)throw fail(400,'INVALID_DATES','The examination date must not be before registration closes');
     if(merged.registrationOpen&&!/^[a-f0-9]{64}$/i.test(config.talent?.fileKey||''))throw fail(400,'STORAGE_NOT_READY','Configure private document storage before opening registrations');
     if(merged.registrationOpen&&merged.registrationClosesAt&&merged.registrationClosesAt<new Date())throw fail(400,'REGISTRATION_EXPIRED','Registration closing time has passed. Choose a future closing time or clear it to keep registration open without a deadline');
-    if(merged.paymentHold===false&&!talentReady(config.talent||{}))throw fail(400,'PAYMENT_NOT_READY','Configure Razorpay checkout keys and private storage before enabling payments');
-    if(merged.paymentHold===false&&!config.talent?.keyId?.startsWith('rzp_test_')&&(!merged.examDate||!merged.registrationClosesAt||merged.examDate<new Date()||merged.examDate<merged.registrationClosesAt||!merged.pattern||!merged.syllabus.length||!merged.instructions))throw fail(400,'EXAM_NOT_READY','Configure exam and closing dates, syllabus, pattern and instructions before enabling live payments. Test-mode checkout does not require the final exam schedule');
+    if(paymentActivationRequired(current,input,config.talent||{}))await verifyPaymentConnection(gateway);
     const updated=await TalentSettings.findOneAndUpdate({key:'talent-search',version},{$set:{...input,updatedBy:req.auth.user._id},$inc:{version:1}},{returnDocument:'after',runValidators:true});if(!updated)throw fail(409,'SETTINGS_CONFLICT','Settings changed in another editor. Reload before saving');await AuditLog.create({actor:req.auth.user._id,action:'talent-settings-update',resource:'talent-exam',details:{changedFields:Object.keys(input)}});res.json({data:{settings:updated}});
   });
   router.patch('/registrations/:registrationId',async(req,res)=>{

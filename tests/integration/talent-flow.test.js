@@ -48,6 +48,30 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     assert.equal((await publicClient.get('/api/v1/public/talent/settings')).body.data.acceptingRegistrations,true);
     assert.equal((await adminWrite('put','settings',{settings:{paymentHold:false},version:held.body.data.settings.version})).status,400);
   });
+  await t.test('live activation permits an unpublished schedule; content saves and gateway checks stay protected',async()=>{
+    const original={...config.talent},findOrder=gateway.findOrder;
+    try{
+      config.talent.keyId='rzp_live_integration';
+      let settings=(await admin.get('/api/v1/admin/talent/settings')).body.data.settings;
+      const enabled=await adminWrite('put','settings',{settings:{paymentHold:false,examDate:null,registrationClosesAt:null,syllabus:[],pattern:''},version:settings.version});
+      assert.equal(enabled.status,200,JSON.stringify(enabled.body));settings=enabled.body.data.settings;
+      const edited=await adminWrite('put','settings',{settings:{title:'BKG Talent Search Examination',paymentHold:false},version:settings.version});assert.equal(edited.status,200,JSON.stringify(edited.body));
+      assert.equal((await adminWrite('put','settings',{settings:{instructions:'Stale editor'},version:settings.version})).status,409);
+      assert.equal((await publicClient.post('/api/v1/admin/talent/payment-check').send({})).status,401);
+      assert.equal((await admin.post('/api/v1/admin/talent/payment-check').set('Origin',adminOrigin).send({})).status,403);
+      assert.equal((await adminWrite('post','payment-check',{keySecret:'not-accepted'})).status,400);
+      const checked=await adminWrite('post','payment-check',{});assert.equal(checked.status,200);assert.equal(checked.body.data.mode,'live');assert.equal(createCalls,0);
+      config.talent.keySecret='';
+      const content=await adminWrite('put','settings',{settings:{instructions:'Editable while provider configuration is unavailable',paymentHold:false},version:edited.body.data.settings.version});assert.equal(content.status,200,JSON.stringify(content.body));
+      const paused=await adminWrite('put','settings',{settings:{paymentHold:true},version:content.body.data.settings.version});assert.equal(paused.status,200);
+      assert.equal((await adminWrite('put','settings',{settings:{paymentHold:false},version:paused.body.data.settings.version})).status,400);
+      config.talent.keySecret=original.keySecret;
+      gateway.findOrder=async()=>{throw Object.assign(new Error('Payment credentials could not be authenticated'),{status:401,code:'GATEWAY_AUTH_FAILED'});};
+      assert.equal((await adminWrite('put','settings',{settings:{paymentHold:false},version:paused.body.data.settings.version})).status,502);
+      assert.equal((await admin.get('/api/v1/admin/talent/settings')).body.data.settings.paymentHold,true);
+      assert.equal(createCalls,0);
+    }finally{Object.assign(config.talent,original);gateway.findOrder=findOrder;}
+  });
   await t.test('admin fee changes are versioned and validate money input',async()=>{
     const before=(await admin.get('/api/v1/admin/talent/settings')).body.data.settings;
     assert.equal((await adminWrite('patch','settings/fee',{feePaise:1,version:before.version})).status,400);

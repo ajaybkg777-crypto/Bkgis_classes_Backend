@@ -132,3 +132,12 @@ New registrations receive a 12-character readable random ID (`BKG-` plus eight c
 The first login email includes the generated password in a responsive, escaped credential card. After provider acceptance, recoverable initial credentials are removed; the original password hash remains valid until changed. Subsequent admin email retries use a single-use reset link. `EMAIL_LOGIN_MODE` is obsolete and is no longer needed, including installations that previously used `setup`.
 
 Password change requires the current password plus the authenticated private registration session and trusted origin. Successful changes atomically replace the bcrypt hash, remove old encrypted/setup credentials, invalidate older sessions/private tokens, cancel pending initial-credential mail and enqueue a password-change notice. The chosen new password is never stored as plaintext or included in that notice. Failed changes leave the existing password intact.
+
+
+### Live payments with an unpublished examination schedule
+
+The owner approved collecting the registration fee while exam dates, syllabus and paper pattern remain to be announced. These publication fields are optional and can be updated through Admin > Talent Search > Exam settings while payments stay active. Supplied dates must still be internally consistent.
+
+Switching payments from hold to enabled validates Razorpay keys and encrypted storage, requires a webhook secret in live mode, and authenticates a read-only Razorpay Orders API call. The administrator can also use Check Razorpay connection; it does not create an order or charge money. Ordinary content saves do not re-run payment activation prerequisites, and pausing payments remains available. Role permissions, trusted origins, CSRF, optimistic version checks and audit logs remain enforced.
+
+The public page shows To be announced for unpublished exam details. Confirmation still requires server-verified captured payment with the saved registration amount and valid signature. Existing registrations retain their saved fees; test records are not deleted or relabelled as real payments. Live dashboard webhook registration and a real captured payment must be checked separately by the owner.
