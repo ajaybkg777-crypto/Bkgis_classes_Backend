@@ -129,7 +129,7 @@ See SECURITY_REVIEW.md for security changes and required credential rotation.
 
 New registrations receive a 12-character readable random ID (`BKG-` plus eight characters) and a cryptographically generated 10-character password. Old `BKG-TSE-` IDs remain valid. Database uniqueness and bounded retries protect short-ID collisions.
 
-The first login email includes the generated password in a responsive, escaped credential card. After provider acceptance, recoverable initial credentials are removed; the original password hash remains valid until changed. Subsequent admin email retries use a single-use reset link. `EMAIL_LOGIN_MODE` is obsolete and is no longer needed, including installations that previously used `setup`.
+After successful payment, the confirmation/login email includes the generated password in a responsive, escaped credential card. Provider acceptance removes the email credential ciphertext; a separate encrypted checkout display copy expires after 30 minutes. The original password hash remains valid until changed. Subsequent admin email retries use a single-use reset link. `EMAIL_LOGIN_MODE` is obsolete and is no longer needed, including installations that previously used `setup`.
 
 Password change requires the current password plus the authenticated private registration session and trusted origin. Successful changes atomically replace the bcrypt hash, remove old encrypted/setup credentials, invalidate older sessions/private tokens, cancel pending initial-credential mail and enqueue a password-change notice. The chosen new password is never stored as plaintext or included in that notice. Failed changes leave the existing password intact.
 
@@ -146,3 +146,14 @@ The public page shows To be announced for unpublished exam details. Confirmation
 ### Eligible classes: 4 to 12
 
 New Talent Search registrations and admin eligibility settings accept Classes 4 through 12. Public class badges, selection lists, defaults and copy use this range. Saved exam settings and CMS text are updated through the authenticated admin API. Historical Class 1, 2 and 3 registrations retain their actual class, authentication, payment and admit-card records. Admin can edit those records while retaining their historical class. Reports include historical classes when those records are present; an empty class-wise report lists only the nine currently eligible classes.
+
+
+### Payment-first registration and confirmation
+
+Submitting a form saves a private pending registration and navigates to checkout with a one-time startPayment intent. The payment modal opens once; cancellation leaves a compact payment/retry screen without displayed login credentials. Only server-verified captured payment enables the clean confirmation screen. The registration response never returns a password and no password is placed in router state or browser storage.
+
+New records use credentialsAfterPayment. Password hashes and encrypted initial material are reserved at form submission, but login is disabled until a verified capture establishes confirmedAt. Capture queues one confirmation/login email. The notification worker and admin resend endpoint refuse initial login email before payment. Older issued accounts retain their existing passwords.
+
+The original private checkout session may retrieve the initial password through the protected, origin-checked POST credentials endpoint after successful payment. A separate encrypted display copy expires 30 minutes after capture; background cleanup removes expired copies. Email provider acceptance still removes the email credential ciphertext. Password reset/change removes both encrypted copies and invalidates older sessions. Ordinary student JWT sessions cannot retrieve the original checkout password.
+
+Confirmation provides Student login, receipt/admit-card downloads and a separate view=change-password link. Password edits remain authenticated and require the current password; no payment is inferred from a browser callback alone. Existing saved fees, verified payments and private links are preserved.

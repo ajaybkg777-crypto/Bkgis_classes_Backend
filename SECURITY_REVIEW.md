@@ -22,3 +22,6 @@ Atlas network allowlists, database-user privileges, hosting-account MFA, backups
 ## Deployment
 
 Browser policies take effect only after the matching Vercel production deployment. Backend fixes require the new Render deployment. Staging payment tests use synthetic gateway responses and do not charge money.
+
+
+Payment-first credential delivery: new registration responses contain no password. The authenticated original checkout session can read its encrypted display password only after verified payment and within 30 minutes of capture. Background expiry cleanup and password changes remove this display copy. Email delivery is blocked before confirmed payment and provider acceptance purges the independent email ciphertext. No plaintext password is stored in browser storage, URLs or router state. Existing issued accounts are preserved.

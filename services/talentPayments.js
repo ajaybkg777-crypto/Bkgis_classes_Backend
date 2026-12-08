@@ -38,7 +38,7 @@ export async function syncTalentPayment(paymentId,gateway,source='reconcile',exp
   const order=await gateway.fetchOrder(reg.orderId);checkOrder(order,reg);
   const session=await mongoose.startSession();let confirmed=false;
   try{await session.withTransaction(async()=>{
-    const current=await TalentRegistration.findById(reg._id).session(session);
+    const current=await TalentRegistration.findById(reg._id).select('+credentialCiphertext').session(session);
     let row=await TalentPayment.findOne({kind:'talent',gatewayPaymentId:payment.id}).session(session);
     const refunded=Math.max(row?.refundAmountPaise||0,payment.amount_refunded||0);
     let status=payment.status;
@@ -56,10 +56,16 @@ export async function syncTalentPayment(paymentId,gateway,source='reconcile',exp
     current.paymentStatus=fullyPaid.length?'PAYMENT_SUCCESS':settled.length?'PAYMENT_REFUNDED':chosen.status==='failed'?'PAYMENT_FAILED':'PAYMENT_PENDING';
     current.registrationStatus=fullyPaid.length?'REGISTRATION_CONFIRMED':'FORM_SUBMITTED';current.requiresReview=settled.length>1||settled.some(p=>p.refundAmountPaise>0&&p.refundAmountPaise<p.amountPaise);
     if(fullyPaid.length&&!current.confirmedAt)current.confirmedAt=new Date();
+    if(!wasConfirmed&&current.registrationStatus==='REGISTRATION_CONFIRMED'&&current.credentialCiphertext){
+      current.checkoutCredentialCiphertext=current.credentialCiphertext;
+      current.checkoutCredentialsExpiresAt=new Date(Date.now()+30*60000);
+    }
     current.revision+=1;await current.save({session});
     if(!wasConfirmed&&current.registrationStatus==='REGISTRATION_CONFIRMED'){
       confirmed=true;
-      for(const channel of ['email','sms'])await TalentDelivery.updateOne({key:current.id+':confirmation:'+channel},{$setOnInsert:{registrationId:current._id,channel,status:'pending'}},{upsert:true,session});
+      if(current.credentialsAfterPayment){
+        await TalentDelivery.updateOne({key:current.id+':credentials:email'},{$set:{status:'pending'},$unset:{lastErrorCode:1},$setOnInsert:{registrationId:current._id,purpose:'credentials',channel:'email'}},{upsert:true,session});
+      }else for(const channel of ['email','sms'])await TalentDelivery.updateOne({key:current.id+':confirmation:'+channel},{$setOnInsert:{registrationId:current._id,channel,status:'pending'}},{upsert:true,session});
       await AuditLog.create([{action:'talent-payment-confirmed',resource:'talent-exam',recordId:current.registrationId,details:{gatewayPaymentId:payment.id,source}}],{session});
     }
     if(wasConfirmed&&current.registrationStatus!=='REGISTRATION_CONFIRMED')await AuditLog.create([{action:'talent-payment-refunded',resource:'talent-exam',recordId:current.registrationId,details:{gatewayPaymentId:payment.id,refundAmountPaise:refunded}}],{session});

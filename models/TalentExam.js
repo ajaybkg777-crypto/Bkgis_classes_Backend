@@ -49,6 +49,8 @@ const registrationSchema=new Schema({
   fingerprint:{type:String,required:true},nameKey:{type:String,required:true},schoolKey:{type:String,required:true},
   accessTokenHash:{type:String,required:true,select:false},idempotencyKey:{type:String,required:true,unique:true},
   passwordHash:{type:String,select:false},credentialCiphertext:{type:String,select:false},credentialVersion:{type:Number,default:1},
+  credentialsAfterPayment:{type:Boolean,default:false},
+  checkoutCredentialCiphertext:{type:String,select:false},checkoutCredentialsExpiresAt:{type:Date,select:false,index:true},
   passwordSetupHash:{type:String,select:false},passwordSetupCiphertext:{type:String,select:false},passwordSetupExpiresAt:{type:Date,select:false},
   registrationStatus:{type:String,enum:['FORM_SUBMITTED','REGISTRATION_CONFIRMED'],default:'FORM_SUBMITTED',index:true},
   paymentStatus:{type:String,enum:PAYMENT_STATUSES,default:'PAYMENT_PENDING',index:true},

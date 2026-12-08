@@ -84,7 +84,7 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     assert.equal((await submit({...profile,className:'3'})).status,400);
     assert.equal((await submit({...profile,mobile:'123'})).status,400);
     assert.equal((await submit(profile,token,randomUUID(),Buffer.from('<svg/>'))).status,400);
-    const response=await submit();assert.equal(response.status,201,JSON.stringify(response.body));id=response.body.data.registration.registrationId;studentPassword=response.body.data.credentials.password;assert.equal(studentPassword.length,10);assert.match(id,/^BKG-[A-HJ-NP-Z2-9]{8}$/);
+    const response=await submit();assert.equal(response.status,201,JSON.stringify(response.body));id=response.body.data.registration.registrationId;assert.equal(response.body.data.credentials,undefined);assert.match(id,/^BKG-[A-HJ-NP-Z2-9]{8}$/);
     assert.equal((await submit()).body.data.registration.registrationId,id);
     assert.equal((await submit(profile,randomBytes(32).toString('base64url'),randomUUID())).status,409);
     assert.equal(await TalentRegistration.countDocuments(),1);assert.equal(await Student.countDocuments({source:'talent'}),1);
@@ -93,15 +93,8 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     const bytes=await readFile(new URL('../../uploads/private/talent/'+reg.documents[0].diskName,import.meta.url));assert.notEqual(bytes.subarray(0,4).toString('ascii'),'RIFF');
     const downloaded=await pub('get','/documents/'+reg.documents[0].id);assert.equal(downloaded.status,200);assert.equal(downloaded.headers['content-type'],'image/webp');assert.match(downloaded.headers['content-disposition'],/attachment/);
     assert.equal((await pub('get','/receipt')).status,402);
-  });
-  await t.test('student password login grants only a short-lived private student session and never exposes stored secrets',async()=>{
-    const bad=await publicClient.post('/api/v1/public/talent/login').set('Origin',origin).send({registrationId:id,password:'incorrect-password'});assert.equal(bad.status,401);
-    const response=await publicClient.post('/api/v1/public/talent/login').set('Origin',origin).send({registrationId:id,password:studentPassword});assert.equal(response.status,200,JSON.stringify(response.body));studentSession=response.body.data.accessToken;assert.equal(response.body.data.expiresIn,3600);
-    const own=await publicClient.get('/api/v1/public/talent/registrations/'+id).set('X-Registration-Token',studentSession);assert.equal(own.status,200);assert.equal(own.body.data.registration.profile.fatherOccupation,'Teacher');assert.equal(own.body.data.registration.passwordHash,undefined);assert.equal(own.body.data.registration.credentialCiphertext,undefined);
-    assert.equal((await publicClient.get('/api/v1/public/talent/registrations/BKG-TSE-00000000000000').set('X-Registration-Token',studentSession)).status,404);
-    assert.equal((await publicClient.get('/api/v1/public/talent/registrations/'+id).set('X-Registration-Token',studentSession.slice(0,-3)+'bad')).status,404);
-    assert.equal((await publicClient.get('/api/v1/admin/talent/registrations').set('X-Registration-Token',studentSession)).status,401);
-    const stored=await TalentRegistration.findOne({registrationId:id}).select('+passwordHash +credentialCiphertext');assert.notEqual(stored.passwordHash,studentPassword);assert.ok(!stored.credentialCiphertext.includes(studentPassword));
+    assert.equal((await pub('post','/credentials')).status,402);assert.equal(await TalentDelivery.countDocuments(),0);
+    assert.equal((await adminWrite('post','registrations/'+id+'/retry-login-email',{})).status,409);
   });
   await t.test('server owns fee and retries reuse the same gateway order',async()=>{
     const heldOrder=await pub('post','/order');assert.equal(heldOrder.status,409);assert.equal(heldOrder.body.error.code,'PAYMENT_ON_HOLD');assert.equal(createCalls,0);
@@ -120,13 +113,24 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     const failed=payment('failed');assert.equal((await webhook('payment.failed',failed)).status,200);assert.equal((await pub('get')).body.data.registration.paymentStatus,'PAYMENT_FAILED');
     const authorized=payment('authorized');assert.equal((await webhook('payment.authorized',authorized)).status,200);assert.equal((await pub('get')).body.data.registration.registrationStatus,'FORM_SUBMITTED');
     captured=payment();const signature=createHmac('sha256',config.talent.keySecret).update(orderId+'|'+captured.id).digest('hex');const verified=await pub('post','/verify',{razorpay_order_id:orderId,razorpay_payment_id:captured.id,razorpay_signature:signature});assert.equal(verified.status,200,JSON.stringify(verified.body));assert.equal(verified.body.data.registration.registrationStatus,'REGISTRATION_CONFIRMED');
-    assert.equal(await TalentDelivery.countDocuments(),3);assert.equal((await pub('post','/order')).status,409);
+    const details=await pub('post','/credentials');assert.equal(details.status,200,JSON.stringify(details.body));studentPassword=details.body.data.credentials.password;assert.equal(studentPassword.length,10);
+    assert.equal(details.body.data.credentials.registrationId,id);
+    assert.equal(await TalentDelivery.countDocuments(),1);assert.equal((await pub('post','/order')).status,409);
+  });
+  await t.test('student password login grants only a short-lived private student session and never exposes stored secrets',async()=>{
+    const bad=await publicClient.post('/api/v1/public/talent/login').set('Origin',origin).send({registrationId:id,password:'incorrect-password'});assert.equal(bad.status,401);
+    const response=await publicClient.post('/api/v1/public/talent/login').set('Origin',origin).send({registrationId:id,password:studentPassword});assert.equal(response.status,200,JSON.stringify(response.body));studentSession=response.body.data.accessToken;assert.equal(response.body.data.expiresIn,3600);
+    const own=await publicClient.get('/api/v1/public/talent/registrations/'+id).set('X-Registration-Token',studentSession);assert.equal(own.status,200);assert.equal(own.body.data.registration.profile.fatherOccupation,'Teacher');assert.equal(own.body.data.registration.passwordHash,undefined);assert.equal(own.body.data.registration.credentialCiphertext,undefined);
+    assert.equal((await publicClient.get('/api/v1/public/talent/registrations/BKG-TSE-00000000000000').set('X-Registration-Token',studentSession)).status,404);
+    assert.equal((await publicClient.get('/api/v1/public/talent/registrations/'+id).set('X-Registration-Token',studentSession.slice(0,-3)+'bad')).status,404);
+    assert.equal((await publicClient.get('/api/v1/admin/talent/registrations').set('X-Registration-Token',studentSession)).status,401);
+    const stored=await TalentRegistration.findOne({registrationId:id}).select('+passwordHash +credentialCiphertext');assert.notEqual(stored.passwordHash,studentPassword);assert.ok(!stored.credentialCiphertext.includes(studentPassword));
   });
   await t.test('webhooks validate raw signatures, tolerate duplicates and never downgrade captured payments',async()=>{
     const raw=JSON.stringify({event:'payment.failed',payload:{payment:{entity:captured}}});assert.equal((await publicClient.post('/api/v1/talent/webhook').set('Content-Type','application/json').set('X-Razorpay-Signature','f'.repeat(64)).send(raw)).status,400);
     const eventId=randomUUID();assert.equal((await webhook('payment.captured',captured,eventId)).status,200);assert.equal((await webhook('payment.captured',captured,eventId)).status,200);assert.equal(await TalentPayment.countDocuments({kind:'talent',gatewayPaymentId:captured.id}),1);
     payments.set(captured.id,{...captured,status:'failed',captured:false});assert.equal((await webhook('payment.failed',{...captured,status:'failed'})).status,200);assert.equal((await pub('get')).body.data.registration.paymentStatus,'PAYMENT_SUCCESS');payments.set(captured.id,captured);
-    assert.equal(await TalentDelivery.countDocuments(),3);assert.ok(await TalentWebhookEvent.countDocuments({status:'processed'}));
+    assert.equal(await TalentDelivery.countDocuments(),1);assert.ok(await TalentWebhookEvent.countDocuments({status:'processed'}));
   });
   await t.test('admin sees all details, gateway revenue, filtered Excel sheets and PDF receipt',async()=>{
     const dashboard=(await admin.get('/api/v1/admin/talent/dashboard')).body.data;assert.equal(dashboard.totals.registrations,1);assert.equal(dashboard.totals.totalRevenuePaise,10000);assert.equal(dashboard.classWise[0].registrations,1);
@@ -147,10 +151,12 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     const admission=request.agent(app);assert.equal((await admission.post('/api/v1/auth/login').set('Origin',adminOrigin).send({email:'admission@example.test',password})).status,200);assert.equal((await admission.get('/api/v1/admin/talent/registrations')).status,403);
   });
   await t.test('notification status is truthful without providers and supports audited resend',async()=>{
-    await deliverTalentNotifications(config.talent);assert.equal(await TalentDelivery.countDocuments({status:'not_configured'}),3);assert.equal((await adminWrite('post','registrations/'+id+'/resend')).status,202);
+    await deliverTalentNotifications(config.talent);assert.equal(await TalentDelivery.countDocuments({status:'not_configured'}),1);assert.equal((await adminWrite('post','registrations/'+id+'/resend')).status,202);
     let calls=0;await deliverTalentNotifications({...config.talent,resendKey:'test',emailFrom:'test@example.test',twilioSid:'test',twilioToken:'test',twilioFrom:'+10000000000'},async url=>{calls++;return new Response(JSON.stringify(url.includes('resend')?{id:'provider_email_test'}:{sid:'provider_sms_test'}),{status:200});});assert.equal(calls,2);assert.equal(await TalentDelivery.countDocuments({status:'provider_accepted'}),2);
     assert.equal((await adminWrite('post','registrations/'+id+'/retry-login-email',{})).status,202);
     let loginEmail='';await deliverTalentNotifications({...config.talent,resendKey:'test',emailFrom:'test@example.test',publicSiteUrl:origin},async(_url,options)=>{loginEmail=JSON.parse(options.body).text;return new Response(JSON.stringify({id:'provider_credentials_test'}),{status:200});});assert.ok(loginEmail.includes(studentPassword));assert.ok(loginEmail.includes(id));assert.ok(loginEmail.includes('/talent-search/login'));assert.ok(!(await TalentRegistration.findOne({registrationId:id}).select('+credentialCiphertext')).credentialCiphertext);
+    const displayed=await pub('post','/credentials');assert.equal(displayed.body.data.credentials.password,studentPassword);
+    await TalentRegistration.updateOne({registrationId:id},{$set:{checkoutCredentialsExpiresAt:new Date(Date.now()-1000)}});assert.equal((await pub('post','/credentials')).body.data.credentials,null);
   });
   await t.test('offline centres, roll numbers, published private admit cards, exam-day attendance and results are secured and audited',async()=>{
     const original=await TalentSettings.findOne({key:'talent-search'}).lean();

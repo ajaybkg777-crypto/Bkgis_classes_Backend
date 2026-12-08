@@ -12,13 +12,14 @@ export async function enqueueTalentConfirmation(registration,{resend=false}={}){
   }
 }
 export async function deliverTalentNotifications(config,fetcher=fetch,emailSender=sendTalentEmail){
+  await TalentRegistration.updateMany(serverFilter({checkoutCredentialsExpiresAt:{$lt:new Date()}}),{$unset:{checkoutCredentialCiphertext:1,checkoutCredentialsExpiresAt:1}});
   // A crash after submitting a request has an unknown outcome; do not blindly resend SMS.
   await TalentDelivery.updateMany(serverFilter({status:'sending',leaseUntil:{$lt:new Date()}}),{$set:{status:'unknown',lastErrorCode:'PROVIDER_OUTCOME_UNKNOWN'}});
   for(let n=0;n<20;n++){
     const row=await TalentDelivery.findOneAndUpdate({status:'pending'},{$set:{status:'sending',leaseUntil:new Date(Date.now()+120000)},$inc:{attempts:1}},{sort:{createdAt:1},returnDocument:'after'});
     if(!row)break;
     const reg=await TalentRegistration.findById(row.registrationId).select('+credentialCiphertext +passwordSetupCiphertext +passwordSetupExpiresAt').populate('currentPaymentId');
-    if(!reg||(row.purpose==='confirmation'&&reg.registrationStatus!=='REGISTRATION_CONFIRMED')){await TalentDelivery.updateOne({_id:row._id},{$set:{status:'failed',lastErrorCode:'REGISTRATION_NOT_CONFIRMED'}});continue;}
+    if(!reg||(['confirmation','credentials'].includes(row.purpose)&&(reg.registrationStatus!=='REGISTRATION_CONFIRMED'||reg.paymentStatus!=='PAYMENT_SUCCESS'))){await TalentDelivery.updateOne({_id:row._id},{$set:{status:'failed',lastErrorCode:'REGISTRATION_NOT_CONFIRMED'}});continue;}
     const configured=row.channel==='email'?emailReady(config):config.twilioSid&&config.twilioToken&&config.twilioFrom;
     if(!configured){await TalentDelivery.updateOne({_id:row._id},{$set:{status:'not_configured',lastErrorCode:'PROVIDER_NOT_CONFIGURED'}});continue;}
     try{
@@ -26,12 +27,12 @@ export async function deliverTalentNotifications(config,fetcher=fetch,emailSende
       let subject='BKG Talent Search registration confirmed: '+reg.registrationId;
       let message=`BKG Talent Search Examination: Registration ${reg.registrationId} for ${reg.profile.name}, Class ${reg.profile.className}, is confirmed. Payment INR ${(registrationFee(reg)/100).toFixed(2)}. Transaction: ${reg.currentPaymentId?.gatewayPaymentId||''}. The examination will be conducted offline. Retain your Registration ID and follow the examination instructions.`;
       if(row.purpose==='credentials'){
-        subject='Your BKG Talent Search login details';
+        subject='Registration confirmed - your BKG Talent Search login details';
         if(reg.credentialCiphertext){
           const password=readStudentPassword(reg.credentialCiphertext,config),loginUrl=(config.publicSiteUrl||'').replace(/\/$/,'')+'/talent-search/login';
           credentials={studentName:reg.profile.name,registrationId:reg.registrationId,password,fee:'INR '+(registrationFee(reg)/100).toFixed(2)};
           actionUrl=loginUrl;actionLabel='Open student portal';
-          message=`Hello ${reg.profile.name},\n\nYour BKG Talent Search registration has been saved.\n\nRegistration number: ${reg.registrationId}\nPassword: ${password}\nStudent login: ${loginUrl}\n\nUse these details to sign in, complete any pending payment and download your admit card when it is published. You can keep this password or change it in your student portal. After changing it, only your new password will work.\n\nRegistration fee: INR ${(registrationFee(reg)/100).toFixed(2)}. This email does not confirm payment; check the current status in your portal.\n\nNeed help? Call 9203171375 or email ajaybkg777@gmail.com.\n\nBKG CLASSES`;
+          message=`Hello ${reg.profile.name},\n\nYour BKG Talent Search registration is confirmed. Your payment has been verified.\n\nRegistration number: ${reg.registrationId}\nPassword: ${password}\nStudent login: ${loginUrl}\n\nUse these details to sign in and download your admit card when it is published. You can keep this password or change it in your student portal. After changing it, only your new password will work.\n\nRegistration fee: INR ${(registrationFee(reg)/100).toFixed(2)}. Payment has been verified successfully. Keep this confirmation for your records.\n\nNeed help? Call 9203171375 or email ajaybkg777@gmail.com.\n\nBKG CLASSES`;
         }else{
           let token;
           if(reg.passwordSetupCiphertext&&reg.passwordSetupExpiresAt>new Date())token=readStudentPassword(reg.passwordSetupCiphertext,config);

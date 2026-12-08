@@ -19,7 +19,10 @@ export const createStudentSession=(reg,config)=>jwt.sign({scope:'talent-student'
 export function readStudentSession(token,config){
   try{const payload=jwt.verify(token,config.jwtSecret,{algorithms:['HS256'],issuer:'bkg-talent',audience:'bkg-talent-student'});if(payload.scope!=='talent-student')return null;return payload;}catch{return null;}
 }
-export function credentialResponse(reg,config){return reg.credentialCiphertext?{registrationId:reg.registrationId,password:readStudentPassword(reg.credentialCiphertext,config)}:null;}
+export function credentialResponse(reg,config){
+  if(reg.registrationStatus!=='REGISTRATION_CONFIRMED'||reg.paymentStatus!=='PAYMENT_SUCCESS'||!reg.checkoutCredentialCiphertext||!(reg.checkoutCredentialsExpiresAt>new Date()))return null;
+  return {registrationId:reg.registrationId,password:readStudentPassword(reg.checkoutCredentialCiphertext,config)};
+}
 export function createPasswordSetup(config){
   const token=randomBytes(32).toString('base64url'),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key(config),iv),encrypted=Buffer.concat([cipher.update(token,'utf8'),cipher.final()]);
   return {token,passwordSetupHash:createHash('sha256').update(token).digest('hex'),passwordSetupCiphertext:Buffer.concat([iv,cipher.getAuthTag(),encrypted]).toString('base64'),passwordSetupExpiresAt:new Date(Date.now()+86400000)};
