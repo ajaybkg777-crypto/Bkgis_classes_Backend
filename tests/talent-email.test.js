@@ -29,3 +29,10 @@ test('SMTP diagnostics distinguish IP blocks and credentials without exposing pr
 });
 
 test('professional credential cards escape every value and keep passwords out of links',()=>{const password='Gp4M7x2Q9r',html=emailHtml('Student login','Plain text','https://bkgclasses.in/talent-search/login',{actionLabel:'Open student portal',credentials:{studentName:'<img src=x onerror=alert(1)>',registrationId:'BKG-7M4K2P8R',password,fee:'INR 1.00'}});assert.ok(html.includes('&lt;img'));assert.ok(!html.includes('<img src=x'));assert.ok(html.includes('REGISTRATION NUMBER'));assert.ok(html.includes('PASSWORD'));assert.ok(html.includes('9203171375'));assert.ok(html.includes('ajaybkg777@gmail.com'));assert.ok(![...html.matchAll(/href="([^"]*)"/g)].some(match=>match[1].includes(password)));assert.ok(!emailHtml('Test','Text','javascript:alert(1)').includes('href="javascript:'));});
+test('credential email includes a safe password-change link without putting login secrets in its URL',()=>{
+ const credentials={studentName:'Synthetic Student',registrationId:'BKG-7M4K2P8R',password:'SyntheticPassword',fee:'INR 1.00',changePasswordUrl:'https://bkgclasses.in/talent-search/login?next=change-password'};
+ const html=emailHtml('Registration confirmed','Text','https://bkgclasses.in/talent-search/login',{actionLabel:'Open student portal',credentials});
+ assert.ok(html.includes('REGISTRATION NUMBER'));assert.ok(html.includes('PASSWORD'));assert.ok(html.includes('>Change password</a>'));assert.ok(html.includes('href="'+credentials.changePasswordUrl+'"'));
+ for(const [,url] of html.matchAll(/href="([^"]*)"/g)){assert.ok(!url.includes(credentials.password));assert.ok(!url.includes(credentials.registrationId));}
+ assert.ok(!emailHtml('Title','Text',null,{credentials:{...credentials,changePasswordUrl:'javascript:alert(1)'}}).includes('href="javascript:'));
+});

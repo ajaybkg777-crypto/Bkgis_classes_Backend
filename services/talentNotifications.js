@@ -30,9 +30,9 @@ export async function deliverTalentNotifications(config,fetcher=fetch,emailSende
         subject='Registration confirmed - your BKG Talent Search login details';
         if(reg.credentialCiphertext){
           const password=readStudentPassword(reg.credentialCiphertext,config),loginUrl=(config.publicSiteUrl||'').replace(/\/$/,'')+'/talent-search/login';
-          credentials={studentName:reg.profile.name,registrationId:reg.registrationId,password,fee:'INR '+(registrationFee(reg)/100).toFixed(2)};
+          credentials={studentName:reg.profile.name,registrationId:reg.registrationId,password,fee:'INR '+(registrationFee(reg)/100).toFixed(2),changePasswordUrl:loginUrl+'?next=change-password'};
           actionUrl=loginUrl;actionLabel='Open student portal';
-          message=`Hello ${reg.profile.name},\n\nYour BKG Talent Search registration is confirmed. Your payment has been verified.\n\nRegistration number: ${reg.registrationId}\nPassword: ${password}\nStudent login: ${loginUrl}\n\nUse these details to sign in and download your admit card when it is published. You can keep this password or change it in your student portal. After changing it, only your new password will work.\n\nRegistration fee: INR ${(registrationFee(reg)/100).toFixed(2)}. Payment has been verified successfully. Keep this confirmation for your records.\n\nNeed help? Call 9203171375 or email ajaybkg777@gmail.com.\n\nBKG CLASSES`;
+          message=`Hello ${reg.profile.name},\n\nYour BKG Talent Search registration is confirmed. Your payment has been verified.\n\nRegistration number: ${reg.registrationId}\nPassword: ${password}\nStudent login: ${loginUrl}\nChange password: ${credentials.changePasswordUrl}\n\nUse these details to sign in and download your admit card when it is published. You can keep this password or change it in your student portal. After changing it, only your new password will work.\n\nRegistration fee: INR ${(registrationFee(reg)/100).toFixed(2)}. Payment has been verified successfully. Keep this confirmation for your records.\n\nNeed help? Call 9203171375 or email ajaybkg777@gmail.com.\n\nBKG CLASSES`;
         }else{
           let token;
           if(reg.passwordSetupCiphertext&&reg.passwordSetupExpiresAt>new Date())token=readStudentPassword(reg.passwordSetupCiphertext,config);
