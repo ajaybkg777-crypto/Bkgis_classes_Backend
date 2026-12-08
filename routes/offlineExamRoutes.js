@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { ExaminationCentre,AdmitCard,ExamAttendance } from '../models/OfflineExam.js';
-import { TalentRegistration,TalentSettings,TALENT_CLASSES } from '../models/TalentExam.js';
+import { TalentRegistration,TalentSettings,TALENT_RECORD_CLASSES } from '../models/TalentExam.js';
 import { AuditLog } from '../models/Content.js';
 import { fail,requireCsrf,requireOrigin } from '../middleware/auth.js';
 import { serverFilter } from '../utils/serverFilter.js';
@@ -17,7 +17,7 @@ async function mutate(req,action,recordId,operation){
 async function confirmed(id,session){const reg=await TalentRegistration.findOne({registrationId:id}).session(session||null);if(!reg||!isConfirmed(reg))throw fail(409,'NOT_CONFIRMED','Only confirmed, paid students can be managed for the offline examination');return reg;}
 async function offlineRows(query,maximum=2000){
   const filter={registrationStatus:'REGISTRATION_CONFIRMED',paymentStatus:'PAYMENT_SUCCESS'};
-  if(query.className){if(!TALENT_CLASSES.includes(query.className))throw fail(400,'INVALID_CLASS','Select a valid class');filter['profile.className']=query.className;}
+  if(query.className){if(!TALENT_RECORD_CLASSES.includes(query.className))throw fail(400,'INVALID_CLASS','Select a valid class');filter['profile.className']=query.className;}
   if(query.centre&&!objectId(query.centre))throw fail(400,'INVALID_CENTRE','Select a valid centre');
   let cards=[];if(query.centre){cards=await AdmitCard.find({centre:query.centre}).select('registration').lean();filter._id={$in:cards.map(c=>c.registration)};}
   const regs=await TalentRegistration.find(serverFilter(filter)).sort({'profile.className':1,'profile.name':1}).limit(maximum+1).lean();

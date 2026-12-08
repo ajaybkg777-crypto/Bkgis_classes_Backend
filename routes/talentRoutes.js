@@ -7,7 +7,7 @@ import { rateLimit } from 'express-rate-limit';
 import { randomUUID,randomBytes } from 'node:crypto';
 import { Student } from '../models/Institute.js';
 import { AuditLog } from '../models/Content.js';
-import { TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery,PAYMENT_STATUSES,TALENT_CLASSES } from '../models/TalentExam.js';
+import { TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery,PAYMENT_STATUSES,TALENT_CLASSES,TALENT_RECORD_CLASSES } from '../models/TalentExam.js';
 import { requireAuth,requireOrigin,requireCsrf,fail } from '../middleware/auth.js';
 import { validateProfile,fingerprint,normalizeName,tokenHash,validToken,settingsInput } from '../services/talentValidation.js';
 import { gatewayReady,razorpayGateway,signatureMatches } from '../services/talentGateway.js';
@@ -158,7 +158,7 @@ export function talentFilter(query){
   const filter={};
   for(const key of ['q','className','school','district','paymentStatus','registrationStatus','paymentFrom','paymentTo','from','to','ids'])if(query[key]!==undefined&&typeof query[key]!=='string')throw fail(400,'INVALID_FILTER','Invalid filter');
   if(query.q){if(query.q.length>180)throw fail(400,'INVALID_FILTER','Search is too long');const regex=query.q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');filter.$or=[{'profile.name':{$regex:regex,$options:'i'}},{registrationId:{$regex:regex,$options:'i'}},{'profile.mobile':{$regex:regex}},{'profile.parentMobile':{$regex:regex}}];}
-  if(query.className){if(!TALENT_CLASSES.includes(query.className))throw fail(400,'INVALID_FILTER','Invalid class');filter['profile.className']=query.className;}
+  if(query.className){if(!TALENT_RECORD_CLASSES.includes(query.className))throw fail(400,'INVALID_FILTER','Invalid class');filter['profile.className']=query.className;}
   if(query.school){if(query.school.length>250)throw fail(400,'INVALID_FILTER','Invalid school');filter.schoolKey=normalizeName(query.school);}
   if(query.district){if(query.district.length>100)throw fail(400,'INVALID_FILTER','Invalid district');filter['profile.district']={$regex:'^'+query.district.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$',$options:'i'};}
   if(query.paymentStatus){if(!PAYMENT_STATUSES.includes(query.paymentStatus))throw fail(400,'INVALID_FILTER','Invalid payment status');filter.paymentStatus=query.paymentStatus;}
@@ -250,7 +250,7 @@ export function talentAdminRoutes(config){
     const updated=await TalentSettings.findOneAndUpdate({key:'talent-search',version},{$set:{...input,updatedBy:req.auth.user._id},$inc:{version:1}},{returnDocument:'after',runValidators:true});if(!updated)throw fail(409,'SETTINGS_CONFLICT','Settings changed in another editor. Reload before saving');await AuditLog.create({actor:req.auth.user._id,action:'talent-settings-update',resource:'talent-exam',details:{changedFields:Object.keys(input)}});res.json({data:{settings:updated}});
   });
   router.patch('/registrations/:registrationId',async(req,res)=>{
-    const {profile,revision}=req.body||{},input=validateProfile(profile);if(!Number.isSafeInteger(revision))throw fail(400,'INVALID_REVISION','Reload the registration');
+    const {profile,revision}=req.body||{},input=validateProfile(profile,{allowLegacyClass:profile?.className===req.registration.profile.className});if(!Number.isSafeInteger(revision))throw fail(400,'INVALID_REVISION','Reload the registration');
     const session=await mongoose.startSession();let updated;try{await session.withTransaction(async()=>{
       updated=await TalentRegistration.findOneAndUpdate({_id:req.registration._id,revision},{$set:{profile:input,fingerprint:fingerprint(input),nameKey:normalizeName(input.name),schoolKey:normalizeName(input.schoolName)},$inc:{revision:1}},{session,returnDocument:'after',runValidators:true});if(!updated)throw fail(409,'RECORD_CHANGED','Registration changed. Reload before editing');
       await Student.updateOne({_id:updated.studentId,source:'talent'},{$set:{name:input.name,email:input.email,mobile:input.mobile}},{session});

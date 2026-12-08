@@ -58,9 +58,10 @@ test('new registrations reuse the father contact without requiring a second guar
  assert.equal(validateProfile({...profile,parentMobile:'9123456789'}).parentMobile,'9123456789');
 });
 
-test('registration validation, eligible class settings and filters support every class from 1 to 12',()=>{
- const classes=Array.from({length:12},(_,index)=>String(index+1));
+test('new registrations and eligible class settings accept only Classes 4 to 12',()=>{
+ const classes=Array.from({length:9},(_,index)=>String(index+4));
  for(const className of classes){assert.equal(validateProfile({...profile,className}).className,className);assert.equal(talentFilter({className})['profile.className'],className);}
  assert.deepEqual(settingsInput({classes}).classes,classes);
- for(const className of ['0','13','1st'])assert.throws(()=>validateProfile({...profile,className}),{status:400});
+ for(const className of ['0','1','2','3','13','1st']){assert.throws(()=>validateProfile({...profile,className}),{status:400});assert.throws(()=>settingsInput({classes:[className]}),{status:400});}
+ for(const className of ['1','2','3']){assert.equal(validateProfile({...profile,className},{allowLegacyClass:true}).className,className);assert.equal(talentFilter({className})['profile.className'],className);}
 });

@@ -111,7 +111,7 @@ The organisation brand is BKG CLASSES across public pages, the admin portal, tra
 
 ## Eligible classes
 
-Talent Search supports Classes 1 through 12. Public registration choices use the saved exam settings; backend profile/schema validation, admin eligible-class choices, filters and class-wise exports support all twelve classes. Existing student registrations and payment amounts are preserved.
+Talent Search supports Classes 4 through 12. Public registration choices use the saved exam settings; backend profile/schema validation, admin eligible-class choices, filters and class-wise exports support all nine eligible classes. Existing student registrations and payment amounts are preserved.
 
 ### Scheduled Render health checks
 
@@ -141,3 +141,8 @@ The owner approved collecting the registration fee while exam dates, syllabus an
 Switching payments from hold to enabled validates Razorpay keys and encrypted storage, requires a webhook secret in live mode, and authenticates a read-only Razorpay Orders API call. The administrator can also use Check Razorpay connection; it does not create an order or charge money. Ordinary content saves do not re-run payment activation prerequisites, and pausing payments remains available. Role permissions, trusted origins, CSRF, optimistic version checks and audit logs remain enforced.
 
 The public page shows To be announced for unpublished exam details. Confirmation still requires server-verified captured payment with the saved registration amount and valid signature. Existing registrations retain their saved fees; test records are not deleted or relabelled as real payments. Live dashboard webhook registration and a real captured payment must be checked separately by the owner.
+
+
+### Eligible classes: 4 to 12
+
+New Talent Search registrations and admin eligibility settings accept Classes 4 through 12. Public class badges, selection lists, defaults and copy use this range. Saved exam settings and CMS text are updated through the authenticated admin API. Historical Class 1, 2 and 3 registrations retain their actual class, authentication, payment and admit-card records. Admin can edit those records while retaining their historical class. Reports include historical classes when those records are present; an empty class-wise report lists only the nine currently eligible classes.

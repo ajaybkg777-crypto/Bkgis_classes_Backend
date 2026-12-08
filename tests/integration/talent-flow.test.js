@@ -81,6 +81,7 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     assert.equal((await adminWrite('patch','settings/fee',{feePaise:10000,version:changed.body.data.settings.version})).status,200);
   });
   await t.test('student form persists once, private documents are encrypted and duplicate records are blocked',async()=>{
+    assert.equal((await submit({...profile,className:'3'})).status,400);
     assert.equal((await submit({...profile,mobile:'123'})).status,400);
     assert.equal((await submit(profile,token,randomUUID(),Buffer.from('<svg/>'))).status,400);
     const response=await submit();assert.equal(response.status,201,JSON.stringify(response.body));id=response.body.data.registration.registrationId;studentPassword=response.body.data.credentials.password;assert.equal(studentPassword.length,10);assert.match(id,/^BKG-[A-HJ-NP-Z2-9]{8}$/);
@@ -139,6 +140,10 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     const current=(await pub('get')).body.data.registration;
     const updated=await adminWrite('patch','registrations/'+id,{profile:{...profile,city:'Updated City'},revision:current.revision});assert.equal(updated.status,200);assert.equal(updated.body.data.registration.profile.city,'Updated City');assert.ok(await AuditLog.exists({action:'talent-student-edit',recordId:id}));
     assert.equal((await adminWrite('patch','registrations/'+id,{profile,revision:current.revision})).status,409);
+    await TalentRegistration.updateOne({registrationId:id},{$set:{'profile.className':'2'}});
+    const legacy=(await pub('get')).body.data.registration;
+    const retained=await adminWrite('patch','registrations/'+id,{profile:{...profile,className:'2'},revision:legacy.revision});assert.equal(retained.status,200,JSON.stringify(retained.body));
+    const restored=await adminWrite('patch','registrations/'+id,{profile,revision:retained.body.data.registration.revision});assert.equal(restored.status,200,JSON.stringify(restored.body));
     const admission=request.agent(app);assert.equal((await admission.post('/api/v1/auth/login').set('Origin',adminOrigin).send({email:'admission@example.test',password})).status,200);assert.equal((await admission.get('/api/v1/admin/talent/registrations')).status,403);
   });
   await t.test('notification status is truthful without providers and supports audited resend',async()=>{
@@ -189,8 +194,8 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
   await t.test('new fees preserve existing orders and support INR 1 capture and refund',async()=>{
     const before=(await admin.get('/api/v1/admin/talent/settings')).body.data.settings;
     assert.equal((await adminWrite('patch','settings/fee',{feePaise:100,version:before.version})).status,200);
-    const created=await submit({...profile,name:'One Rupee Student',className:'1'},randomBytes(32).toString('base64url'),randomUUID(),null);
-    assert.equal(created.status,201,JSON.stringify(created.body));assert.equal(created.body.data.registration.amountPaise,100);assert.equal(created.body.data.registration.profile.className,'1');
+    const created=await submit({...profile,name:'One Rupee Student',className:'4'},randomBytes(32).toString('base64url'),randomUUID(),null);
+    assert.equal(created.status,201,JSON.stringify(created.body));assert.equal(created.body.data.registration.amountPaise,100);assert.equal(created.body.data.registration.profile.className,'4');
     const fresh=await TalentRegistration.findOne({registrationId:created.body.data.registration.registrationId});
     const {ensureTalentOrder,syncTalentPayment}=await import('../../services/talentPayments.js');
     const order=await ensureTalentOrder(fresh._id,gateway);assert.equal(order.amount,100);

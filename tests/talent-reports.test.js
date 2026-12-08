@@ -15,7 +15,11 @@ test('receipt supports long Hindi/English names without an unverified success re
   const receipt=await talentReceipt({...base,profile,createdAt:new Date(),registrationStatus:'REGISTRATION_CONFIRMED',paymentStatus:'PAYMENT_SUCCESS',currentPaymentId:{gatewayPaymentId:'pay_LongNameTest',method:'upi',verifiedAt:new Date()}},{schoolName:'BKG CLASSES'});assert.equal(receipt.subarray(0,4).toString(),'%PDF');const directory=new URL('../../.test-artifacts/talent/',import.meta.url);await mkdir(directory,{recursive:true});await writeFile(new URL('long-name-receipt.pdf',directory),receipt);
 });
 
-test('class-wise workbook includes and styles all twelve eligible classes',async()=>{
+test('class-wise workbook includes and styles all nine eligible classes',async()=>{
  const workbook=await talentWorkbook([]),sheet=workbook.getWorksheet('Class-wise Report');
- assert.equal(sheet.getCell('B7').value,'1');assert.equal(sheet.getCell('B18').value,'12');assert.equal(sheet.autoFilter.to.row,18);assert.ok(sheet.getCell('B18').font);
+ assert.equal(sheet.getCell('B7').value,'4');assert.equal(sheet.getCell('B15').value,'12');assert.equal(sheet.autoFilter.to.row,15);assert.ok(sheet.getCell('B15').font);
+});
+test('historical students remain in class-wise reports without making their classes eligible again',async()=>{
+ const workbook=await talentWorkbook([{registrationId:'BKG-TSE-00000000000000',profile:{name:'Historical student',className:'2',schoolName:'School'},createdAt:new Date(),registrationStatus:'FORM_SUBMITTED',paymentStatus:'PAYMENT_PENDING',amountPaise:10000}]);
+ const sheet=workbook.getWorksheet('Class-wise Report');assert.equal(sheet.getCell('B7').value,'2');assert.equal(sheet.getCell('C7').value.result,1);assert.equal(sheet.getCell('B8').value,'4');
 });

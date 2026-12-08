@@ -1,13 +1,13 @@
 import { validTalentFee } from '../config/talentFee.js';
 import { createHash } from 'node:crypto';
 import { fail } from '../middleware/auth.js';
-import { TALENT_CLASSES } from '../models/TalentExam.js';
+import { TALENT_CLASSES,TALENT_RECORD_CLASSES } from '../models/TalentExam.js';
 export const profileRules={
   name:['Student name',180],fatherName:["Father's name",180],motherName:["Mother's name",180],dateOfBirth:['Date of birth',10],gender:['Gender',12],className:['Class',2],schoolName:['School name',250],board:['Board',80],mobile:['Student mobile number',10],parentMobile:['Parent mobile number',10],email:['Email address',254],state:['State',100],district:['District',100],city:['City or village',120],address:['Complete address',1000],pinCode:['PIN code',6],
 };
 Object.assign(profileRules,{fatherOccupation:["Father's occupation",180],motherOccupation:["Mother's occupation",180],fatherMobile:["Father's contact number",10],motherMobile:["Mother's contact number",10],fatherEmail:["Father's email address",254],motherEmail:["Mother's email address",254]});
 const familyFields=['fatherOccupation','motherOccupation','fatherMobile','motherMobile','fatherEmail','motherEmail'];
-export function validateProfile(body,{requireFamilyDetails=false}={}){
+export function validateProfile(body,{requireFamilyDetails=false,allowLegacyClass=false}={}){
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!Object.hasOwn(profileRules,k)))throw fail(400,'INVALID_PROFILE','Invalid student details');
   // New forms collect the father's number once; retain the legacy contact field internally.
   if(body.parentMobile===undefined||body.parentMobile==='')body={...body,parentMobile:body.fatherMobile};
@@ -19,7 +19,7 @@ export function validateProfile(body,{requireFamilyDetails=false}={}){
   for(const key of ['fatherEmail','motherEmail'])if(out[key]){out[key]=out[key].toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out[key]))errors[key]='Enter a valid email address';}
   for(const key of ['mobile','parentMobile','fatherMobile','motherMobile'])if(out[key]&&!/^[6-9]\d{9}$/.test(out[key]))errors[key]='Enter a valid 10-digit Indian mobile number';
   if(out.pinCode&&!/^[1-9]\d{5}$/.test(out.pinCode))errors.pinCode='Enter a valid 6-digit PIN code';
-  if(out.className&&!TALENT_CLASSES.includes(out.className))errors.className='Select a class from 1 to 12';
+  if(out.className&&!(allowLegacyClass?TALENT_RECORD_CLASSES:TALENT_CLASSES).includes(out.className))errors.className='Select a class from 4 to 12';
   if(out.gender&&!['Male','Female','Other'].includes(out.gender))errors.gender='Select a valid gender';
   if(out.dateOfBirth){const d=new Date(out.dateOfBirth+'T00:00:00.000Z'),today=new Date().toISOString().slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(out.dateOfBirth)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==out.dateOfBirth||out.dateOfBirth<'1900-01-01'||out.dateOfBirth>=today)errors.dateOfBirth='Enter a valid past date of birth';}
   if(Object.keys(errors).length)throw Object.assign(fail(400,'INVALID_PROFILE','Please correct the highlighted student details'),{fields:errors});
