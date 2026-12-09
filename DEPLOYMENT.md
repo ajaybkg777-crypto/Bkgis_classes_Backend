@@ -157,3 +157,10 @@ New records use credentialsAfterPayment. Password hashes and encrypted initial m
 The original private checkout session may retrieve the initial password through the protected, origin-checked POST credentials endpoint after successful payment. A separate encrypted display copy expires 30 minutes after capture; background cleanup removes expired copies. Email provider acceptance still removes the email credential ciphertext. Password reset/change removes both encrypted copies and invalidates older sessions. Ordinary student JWT sessions cannot retrieve the original checkout password.
 
 Confirmation provides Student login, receipt/admit-card downloads and a separate view=change-password link. Password edits remain authenticated and require the current password; no payment is inferred from a browser callback alone. Existing saved fees, verified payments and private links are preserved.
+
+
+### Class 11/12 examination subject
+
+New Class 11 and 12 registrations require an Exam subject selection: Biology or Mathematics. The public form uses the same native select UI as Gender, retains the choice between Classes 11 and 12, clears it when switching to a lower class, shows it in review and preserves it in the two-hour session draft. Backend validation independently rejects missing/invalid senior-class subjects and clears stale subjects for junior classes.
+
+The subject is saved in profile.subject. Admin registration and offline-exam tables expose it, provide exact subject filters and allow it to be corrected through the existing versioned/audited profile editor. Student exports append Exam Subject in column AE, preserving all existing financial/date columns. Receipts and offline printable/admit-card documents include the subject when present. Existing records are not assigned a guessed subject; missing historical senior subjects are marked Subject not provided in admin and can be entered after contacting the student. Existing payment and credential flows remain usable.

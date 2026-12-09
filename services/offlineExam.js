@@ -37,16 +37,18 @@ export function offlinePdf(kind,rows,settings){
     rows.forEach((row,index)=>{
       if(kind==='Admit card'&&index){doc.addPage();header();}
       const reg=row.registration;
-      if(kind!=='Admit card'){space(138);doc.fillColor('#173B63').fontSize(12).text((index+1)+'. '+reg.profile.name,44,y,{width:507});y=doc.y+8;}
+      if(kind!=='Admit card'){space(reg.profile.subject?166:138);doc.fillColor('#173B63').fontSize(12).text((index+1)+'. '+reg.profile.name,44,y,{width:507});y=doc.y+8;}
       line('Registration ID',reg.registrationId);line('Roll number',row.rollNumber);
       if(kind==='Admit card'){
         line('Student',reg.profile.name);line("Father's name",reg.profile.fatherName);line('Class / School','Class '+reg.profile.className+' / '+reg.profile.schoolName);
+        if(reg.profile.subject)line('Exam subject',reg.profile.subject);
         line('Examination mode','OFFLINE at the designated examination centre');
         line('Examination centre',row.centre?.name+'\n'+row.centre?.address);line('Exam date and time',istTime(settings.examDate));line('Reporting time',istTime(settings.reportingTime));
         line('Instructions',settings.instructions||'Follow the instructions published by BKG CLASSES.');
         line('Student signature','____________________________');line('Invigilator signature','____________________________');
       }else{
         line('Class / Centre','Class '+reg.profile.className+' / '+(row.centre?.name||'Not assigned'));
+        if(reg.profile.subject)line('Exam subject',reg.profile.subject);
         line('Attendance / Signature',(row.attendance?.status||'NOT_MARKED')+' / ____________________________');y+=12;
       }
     });

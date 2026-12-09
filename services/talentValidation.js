@@ -1,11 +1,12 @@
 import { validTalentFee } from '../config/talentFee.js';
 import { createHash } from 'node:crypto';
 import { fail } from '../middleware/auth.js';
-import { TALENT_CLASSES,TALENT_RECORD_CLASSES } from '../models/TalentExam.js';
+import { TALENT_CLASSES,TALENT_RECORD_CLASSES,TALENT_SUBJECTS } from '../models/TalentExam.js';
 export const profileRules={
   name:['Student name',180],fatherName:["Father's name",180],motherName:["Mother's name",180],dateOfBirth:['Date of birth',10],gender:['Gender',12],className:['Class',2],schoolName:['School name',250],board:['Board',80],mobile:['Student mobile number',10],parentMobile:['Parent mobile number',10],email:['Email address',254],state:['State',100],district:['District',100],city:['City or village',120],address:['Complete address',1000],pinCode:['PIN code',6],
 };
 Object.assign(profileRules,{fatherOccupation:["Father's occupation",180],motherOccupation:["Mother's occupation",180],fatherMobile:["Father's contact number",10],motherMobile:["Mother's contact number",10],fatherEmail:["Father's email address",254],motherEmail:["Mother's email address",254]});
+profileRules.subject=['Exam subject',16];
 const familyFields=['fatherOccupation','motherOccupation','fatherMobile','motherMobile','fatherEmail','motherEmail'];
 export function validateProfile(body,{requireFamilyDetails=false,allowLegacyClass=false}={}){
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!Object.hasOwn(profileRules,k)))throw fail(400,'INVALID_PROFILE','Invalid student details');
@@ -13,6 +14,7 @@ export function validateProfile(body,{requireFamilyDetails=false,allowLegacyClas
   if(body.parentMobile===undefined||body.parentMobile==='')body={...body,parentMobile:body.fatherMobile};
   const out={},errors={};
   for(const[key,[label,max]]of Object.entries(profileRules)){
+    if(key==='subject'&&(body[key]===undefined||body[key]==='')){out.subject='';continue;}
     const value=body[key];if(familyFields.includes(key)&&(value===undefined||value==='')&&(!requireFamilyDetails||key.endsWith('Email'))){if(value==='')out[key]='';continue;}if(typeof value!=='string'||!value.trim()||value.length>max||/[\x00-\x1f\x7f]/.test(value)){errors[key]=label+' is required and must be valid';continue;}out[key]=value.trim().normalize('NFKC');
   }
   if(out.email){out.email=out.email.toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email))errors.email='Enter a valid email address';}
@@ -21,6 +23,9 @@ export function validateProfile(body,{requireFamilyDetails=false,allowLegacyClas
   if(out.pinCode&&!/^[1-9]\d{5}$/.test(out.pinCode))errors.pinCode='Enter a valid 6-digit PIN code';
   if(out.className&&!(allowLegacyClass?TALENT_RECORD_CLASSES:TALENT_CLASSES).includes(out.className))errors.className='Select a class from 4 to 12';
   if(out.gender&&!['Male','Female','Other'].includes(out.gender))errors.gender='Select a valid gender';
+  if(out.subject&&!TALENT_SUBJECTS.includes(out.subject))errors.subject='Select Biology or Mathematics';
+  if(['11','12'].includes(out.className)&&!out.subject)errors.subject='Select Biology or Mathematics for Class 11 or 12';
+  if(!['11','12'].includes(out.className))out.subject='';
   if(out.dateOfBirth){const d=new Date(out.dateOfBirth+'T00:00:00.000Z'),today=new Date().toISOString().slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(out.dateOfBirth)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==out.dateOfBirth||out.dateOfBirth<'1900-01-01'||out.dateOfBirth>=today)errors.dateOfBirth='Enter a valid past date of birth';}
   if(Object.keys(errors).length)throw Object.assign(fail(400,'INVALID_PROFILE','Please correct the highlighted student details'),{fields:errors});
   return out;

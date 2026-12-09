@@ -8,6 +8,7 @@ export const TALENT_FEE=LEGACY_TALENT_FEE;
 export const TALENT_CLASSES=['4','5','6','7','8','9','10','11','12'];
 // Retain valid historical student records when eligibility changes.
 export const TALENT_RECORD_CLASSES=['1','2','3',...TALENT_CLASSES];
+export const TALENT_SUBJECTS=['Biology','Mathematics'];
 export const PAYMENT_STATUSES=['PAYMENT_PENDING','PAYMENT_SUCCESS','PAYMENT_FAILED','PAYMENT_REFUNDED'];
 export const profileFields={
   fatherName:{type:String,required:true,maxlength:180},motherName:{type:String,required:true,maxlength:180},
@@ -16,6 +17,8 @@ export const profileFields={
   fatherEmail:{type:String,maxlength:254},motherEmail:{type:String,maxlength:254},
   dateOfBirth:{type:String,required:true},gender:{type:String,enum:['Male','Female','Other'],required:true},
   className:{type:String,enum:TALENT_RECORD_CLASSES,required:true},schoolName:{type:String,required:true,maxlength:250},
+  // API validation requires a subject for new Class 11/12 forms; historical records remain readable.
+  subject:{type:String,enum:['',...TALENT_SUBJECTS],default:''},
   board:{type:String,required:true,maxlength:80},parentMobile:{type:String,required:true,maxlength:10},
   state:{type:String,required:true,maxlength:100},district:{type:String,required:true,maxlength:100},
   city:{type:String,required:true,maxlength:120},address:{type:String,required:true,maxlength:1000},pinCode:{type:String,required:true,maxlength:6},

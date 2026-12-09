@@ -60,8 +60,18 @@ test('new registrations reuse the father contact without requiring a second guar
 
 test('new registrations and eligible class settings accept only Classes 4 to 12',()=>{
  const classes=Array.from({length:9},(_,index)=>String(index+4));
- for(const className of classes){assert.equal(validateProfile({...profile,className}).className,className);assert.equal(talentFilter({className})['profile.className'],className);}
+ for(const className of classes){assert.equal(validateProfile({...profile,className,...(['11','12'].includes(className)?{subject:'Biology'}:{})}).className,className);assert.equal(talentFilter({className})['profile.className'],className);}
  assert.deepEqual(settingsInput({classes}).classes,classes);
  for(const className of ['0','1','2','3','13','1st']){assert.throws(()=>validateProfile({...profile,className}),{status:400});assert.throws(()=>settingsInput({classes:[className]}),{status:400});}
  for(const className of ['1','2','3']){assert.equal(validateProfile({...profile,className},{allowLegacyClass:true}).className,className);assert.equal(talentFilter({className})['profile.className'],className);}
+});
+test('Classes 11 and 12 require an allowed subject; lower classes cannot retain a stale subject',()=>{
+ for(const className of ['11','12']){
+  for(const subject of ['Biology','Mathematics'])assert.equal(validateProfile({...profile,className,subject}).subject,subject);
+  for(const subject of [undefined,'','Commerce',{$ne:''}])assert.throws(()=>validateProfile({...profile,className,subject}),e=>e.status===400&&!!e.fields.subject);
+ }
+ assert.equal(validateProfile({...profile,className:'10',subject:'Biology'}).subject,'');
+ assert.equal(validateProfile(profile).subject,'');
+ assert.equal(talentFilter({subject:'Mathematics'})['profile.subject'],'Mathematics');
+ for(const subject of ['Commerce',{$ne:''}])assert.throws(()=>talentFilter({subject}),{status:400});
 });

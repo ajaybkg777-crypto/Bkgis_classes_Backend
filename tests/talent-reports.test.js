@@ -19,6 +19,10 @@ test('class-wise workbook includes and styles all nine eligible classes',async()
  const workbook=await talentWorkbook([]),sheet=workbook.getWorksheet('Class-wise Report');
  assert.equal(sheet.getCell('B7').value,'4');assert.equal(sheet.getCell('B15').value,'12');assert.equal(sheet.autoFilter.to.row,15);assert.ok(sheet.getCell('B15').font);
 });
+test('subject exports preserve existing money columns and support paper allocation filters',async()=>{
+ const workbook=await talentWorkbook([{registrationId:'BKG-TSE-00000000000000',profile:{name:'Synthetic Senior',className:'11',subject:'Mathematics',schoolName:'School'},createdAt:new Date(),registrationStatus:'FORM_SUBMITTED',paymentStatus:'PAYMENT_PENDING',amountPaise:100}]);
+ const sheet=workbook.getWorksheet('All Registrations');assert.equal(sheet.getCell('AE6').value,'Exam Subject');assert.equal(sheet.getCell('AE7').value,'Mathematics');assert.equal(sheet.getCell('P7').value,1);assert.equal(sheet.autoFilter.to.column,31);
+});
 test('historical students remain in class-wise reports without making their classes eligible again',async()=>{
  const workbook=await talentWorkbook([{registrationId:'BKG-TSE-00000000000000',profile:{name:'Historical student',className:'2',schoolName:'School'},createdAt:new Date(),registrationStatus:'FORM_SUBMITTED',paymentStatus:'PAYMENT_PENDING',amountPaise:10000}]);
  const sheet=workbook.getWorksheet('Class-wise Report');assert.equal(sheet.getCell('B7').value,'2');assert.equal(sheet.getCell('C7').value.result,1);assert.equal(sheet.getCell('B8').value,'4');

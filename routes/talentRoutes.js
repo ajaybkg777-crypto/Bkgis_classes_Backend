@@ -7,7 +7,7 @@ import { rateLimit } from 'express-rate-limit';
 import { randomUUID,randomBytes } from 'node:crypto';
 import { Student } from '../models/Institute.js';
 import { AuditLog } from '../models/Content.js';
-import { TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery,PAYMENT_STATUSES,TALENT_CLASSES,TALENT_RECORD_CLASSES } from '../models/TalentExam.js';
+import { TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery,PAYMENT_STATUSES,TALENT_CLASSES,TALENT_RECORD_CLASSES,TALENT_SUBJECTS } from '../models/TalentExam.js';
 import { requireAuth,requireOrigin,requireCsrf,fail } from '../middleware/auth.js';
 import { validateProfile,fingerprint,normalizeName,tokenHash,validToken,settingsInput } from '../services/talentValidation.js';
 import { gatewayReady,razorpayGateway,signatureMatches } from '../services/talentGateway.js';
@@ -56,7 +56,7 @@ export function talentPublicRoutes(config,databaseReady){
   router.get('/settings',async(_req,res)=>{
     const settings=await TalentSettings.findOne({key:'talent-search'}).select('-updatedBy -__v').lean();
     if(!settings)throw fail(503,'EXAM_UNAVAILABLE','Examination information is unavailable');
-    res.json({data:{settings:{...settings,_id:undefined,feePaise:settingsFee(settings),currency:'INR'},acceptingRegistrations:canRegister(settings,settingsConfig),paymentConfigured:gatewayReady(settingsConfig),checkoutFlow:'payment-first'}});
+    res.json({data:{settings:{...settings,_id:undefined,feePaise:settingsFee(settings),currency:'INR'},acceptingRegistrations:canRegister(settings,settingsConfig),paymentConfigured:gatewayReady(settingsConfig),checkoutFlow:'payment-first',subjectOptions:TALENT_SUBJECTS,subjectRequiredForClasses:['11','12']}});
   });
   router.post('/login',requireOrigin(config.origins),limit(10),async(req,res)=>{
     const {registrationId,password}=req.body||{};
@@ -163,9 +163,10 @@ export function talentPublicRoutes(config,databaseReady){
 export function talentWebhookRoute(config){return [express.raw({type:'application/json',limit:'256kb'}),async(req,res)=>{if(!Buffer.isBuffer(req.body))throw fail(400,'INVALID_WEBHOOK','Expected JSON payload');await handleTalentWebhook(req.body,req.get('X-Razorpay-Signature'),req.get('X-Razorpay-Event-Id'),config.talent||{},config.talentGateway||razorpayGateway(config.talent||{}));res.json({received:true});}];}
 export function talentFilter(query){
   const filter={};
-  for(const key of ['q','className','school','district','paymentStatus','registrationStatus','paymentFrom','paymentTo','from','to','ids'])if(query[key]!==undefined&&typeof query[key]!=='string')throw fail(400,'INVALID_FILTER','Invalid filter');
+  for(const key of ['q','className','subject','school','district','paymentStatus','registrationStatus','paymentFrom','paymentTo','from','to','ids'])if(query[key]!==undefined&&typeof query[key]!=='string')throw fail(400,'INVALID_FILTER','Invalid filter');
   if(query.q){if(query.q.length>180)throw fail(400,'INVALID_FILTER','Search is too long');const regex=query.q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');filter.$or=[{'profile.name':{$regex:regex,$options:'i'}},{registrationId:{$regex:regex,$options:'i'}},{'profile.mobile':{$regex:regex}},{'profile.parentMobile':{$regex:regex}}];}
   if(query.className){if(!TALENT_RECORD_CLASSES.includes(query.className))throw fail(400,'INVALID_FILTER','Invalid class');filter['profile.className']=query.className;}
+  if(query.subject){if(!TALENT_SUBJECTS.includes(query.subject))throw fail(400,'INVALID_FILTER','Select Biology or Mathematics');filter['profile.subject']=query.subject;}
   if(query.school){if(query.school.length>250)throw fail(400,'INVALID_FILTER','Invalid school');filter.schoolKey=normalizeName(query.school);}
   if(query.district){if(query.district.length>100)throw fail(400,'INVALID_FILTER','Invalid district');filter['profile.district']={$regex:'^'+query.district.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$',$options:'i'};}
   if(query.paymentStatus){if(!PAYMENT_STATUSES.includes(query.paymentStatus))throw fail(400,'INVALID_FILTER','Invalid payment status');filter.paymentStatus=query.paymentStatus;}

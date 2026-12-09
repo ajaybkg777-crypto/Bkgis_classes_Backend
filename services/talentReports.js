@@ -45,10 +45,10 @@ export async function talentWorkbook(registrations,generatedAt=new Date()){
   for(const sheet of workbook.worksheets.slice(0,4)){
     sheet.getCell(6,24).value='Registration Time (IST)';sheet.getCell(6,24).style={...sheet.getCell(6,14).style};sheet.getColumn(24).width=24;
     for(let row=7;row<=sheet.rowCount;row++){const value=sheet.getCell(row,14).value;sheet.getCell(row,24).value=value;sheet.getCell(row,24).numFmt='hh:mm:ss';}
-    const family=[['fatherOccupation',"Father's Occupation"],['fatherMobile',"Father's Contact"],['fatherEmail',"Father's Email"],['motherOccupation',"Mother's Occupation"],['motherMobile',"Mother's Contact"],['motherEmail',"Mother's Email"]];
+    const family=[['fatherOccupation',"Father's Occupation"],['fatherMobile',"Father's Contact"],['fatherEmail',"Father's Email"],['motherOccupation',"Mother's Occupation"],['motherMobile',"Mother's Contact"],['motherEmail',"Mother's Email"],['subject','Exam Subject']];
     const byId=new Map(registrations.map(r=>[r.registrationId,r]));
     family.forEach(([key,label],index)=>{const column=25+index;sheet.getCell(6,column).value=label;sheet.getCell(6,column).style={...sheet.getCell(6,14).style};sheet.getColumn(column).width=28;for(let row=7;row<=sheet.rowCount;row++)sheet.getCell(row,column).value=byId.get(sheet.getCell(row,3).value)?.profile[key]||'';});
-    styleData(sheet,7,sheet.rowCount,30);sheet.autoFilter={from:{row:6,column:2},to:{row:Math.max(6,sheet.rowCount),column:30}};
+    styleData(sheet,7,sheet.rowCount,31);sheet.autoFilter={from:{row:6,column:2},to:{row:Math.max(6,sheet.rowCount),column:31}};
     sheet.getColumn(14).numFmt='dd-mmm-yyyy hh:mm:ss';sheet.getColumn(20).numFmt='dd-mmm-yyyy hh:mm:ss';
   }
   return workbook;
@@ -72,7 +72,7 @@ export async function talentReceipt(reg,settings){
     doc.fillColor('#173B63').fontSize(22).text('Registration confirmed',48,174);doc.fillColor('#607087').fontSize(10).text('Verified registration receipt',48,211);
     doc.roundedRect(48,244,499,67,9).fill('#EEF5F0');doc.fillColor('#23623D').fontSize(11).text('PAYMENT SUCCESS',66,256);doc.fontSize(22).text('INR '+(registrationFee(reg)/100).toFixed(2),66,276);doc.fontSize(10).text(reg.registrationId,330,268,{width:200,align:'right'});
     let y=340;const p=reg.profile,payment=reg.currentPaymentId;
-    const rows=[['Registration number',reg.registrationId],['Student name',p.name],["Father's name",p.fatherName],['Class',p.className],['School name',p.schoolName],['Payment transaction ID',payment.gatewayPaymentId],['Payment method',payment.method||'Online'],['Registration date',new Date(reg.createdAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST'],['Payment verified at',new Date(payment.paidAt||payment.verifiedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST']];
+    const rows=[['Registration number',reg.registrationId],['Student name',p.name],["Father's name",p.fatherName],['Class',p.className],...(p.subject?[['Exam subject',p.subject]]:[]),['School name',p.schoolName],['Payment transaction ID',payment.gatewayPaymentId],['Payment method',payment.method||'Online'],['Registration date',new Date(reg.createdAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST'],['Payment verified at',new Date(payment.paidAt||payment.verifiedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST']];
     function ensureSpace(height){if(y+height>710){doc.addPage();doc.fillColor('#173B63').fontSize(14).text('Registration receipt - '+reg.registrationId,48,48,{width:499});y=100;}}
     for(const[label,value]of rows){doc.fontSize(11);const height=Math.max(27,doc.heightOfString(String(value),{width:325})+12);ensureSpace(height);doc.fillColor('#607087').fontSize(10).text(label,48,y,{width:150});doc.fillColor('#20364F').fontSize(11).text(String(value),212,y,{width:325});y+=height;doc.moveTo(48,y-8).lineTo(547,y-8).strokeColor('#DFE6EE').lineWidth(.5).stroke();}
     const note='Your registration is confirmed. The examination will be conducted offline. Please retain your Registration ID and follow the examination instructions.';doc.fontSize(9);ensureSpace(doc.heightOfString(note,{width:499})+24);doc.fillColor('#607087').fontSize(9).text(note,48,y+16,{width:499});

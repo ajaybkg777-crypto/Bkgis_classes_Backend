@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { ExaminationCentre,AdmitCard,ExamAttendance } from '../models/OfflineExam.js';
-import { TalentRegistration,TalentSettings,TALENT_RECORD_CLASSES } from '../models/TalentExam.js';
+import { TalentRegistration,TalentSettings,TALENT_RECORD_CLASSES,TALENT_SUBJECTS } from '../models/TalentExam.js';
 import { AuditLog } from '../models/Content.js';
 import { fail,requireCsrf,requireOrigin } from '../middleware/auth.js';
 import { serverFilter } from '../utils/serverFilter.js';
@@ -18,13 +18,14 @@ async function confirmed(id,session){const reg=await TalentRegistration.findOne(
 async function offlineRows(query,maximum=2000){
   const filter={registrationStatus:'REGISTRATION_CONFIRMED',paymentStatus:'PAYMENT_SUCCESS'};
   if(query.className){if(!TALENT_RECORD_CLASSES.includes(query.className))throw fail(400,'INVALID_CLASS','Select a valid class');filter['profile.className']=query.className;}
+  if(query.subject){if(typeof query.subject!=='string'||!TALENT_SUBJECTS.includes(query.subject))throw fail(400,'INVALID_SUBJECT','Select Biology or Mathematics');filter['profile.subject']=query.subject;}
   if(query.centre&&!objectId(query.centre))throw fail(400,'INVALID_CENTRE','Select a valid centre');
   let cards=[];if(query.centre){cards=await AdmitCard.find({centre:query.centre}).select('registration').lean();filter._id={$in:cards.map(c=>c.registration)};}
   const regs=await TalentRegistration.find(serverFilter(filter)).sort({'profile.className':1,'profile.name':1}).limit(maximum+1).lean();
   if(regs.length>maximum)throw fail(413,'TOO_MANY_RECORDS','Narrow the class or centre filter');
   const ids=regs.map(r=>r._id);const [assigned,attendance]=await Promise.all([AdmitCard.find(serverFilter({registration:{$in:ids}})).populate('centre').lean(),ExamAttendance.find(serverFilter({registration:{$in:ids}})).lean()]);
   const byCard=new Map(assigned.map(c=>[String(c.registration),c])),byAttendance=new Map(attendance.map(a=>[String(a.registration),a]));
-  return regs.map(reg=>({...byCard.get(String(reg._id)),registration:{_id:reg._id,registrationId:reg.registrationId,profile:{name:reg.profile.name,fatherName:reg.profile.fatherName,className:reg.profile.className,schoolName:reg.profile.schoolName}},attendance:byAttendance.get(String(reg._id))||{status:'NOT_MARKED',version:0},version:byCard.get(String(reg._id))?.version||0}));
+  return regs.map(reg=>({...byCard.get(String(reg._id)),registration:{_id:reg._id,registrationId:reg.registrationId,profile:{name:reg.profile.name,fatherName:reg.profile.fatherName,className:reg.profile.className,subject:reg.profile.subject||'',schoolName:reg.profile.schoolName}},attendance:byAttendance.get(String(reg._id))||{status:'NOT_MARKED',version:0},version:byCard.get(String(reg._id))?.version||0}));
 }
 export function offlineExamRoutes(config){
   const router=Router();

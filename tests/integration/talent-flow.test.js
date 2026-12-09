@@ -17,12 +17,13 @@ import { removeTalentFiles } from '../../services/talentFiles.js';
 import { deliverTalentNotifications } from '../../services/talentNotifications.js';
 import { migrateLegacyCollections } from '../../services/legacyCollections.js';
 import { AdmitCard,ExamAttendance } from '../../models/OfflineExam.js';
+import {dropTalentTestDatabase} from '../../utils/dropTalentTestDatabase.js';
 const origin='http://127.0.0.1:5173',adminOrigin='http://127.0.0.1:5174';
 function binaryResponse(response,done){const chunks=[];response.on('data',chunk=>chunks.push(chunk));response.on('end',()=>done(null,Buffer.concat(chunks)));response.on('error',done);}
 const profile={name:'Integration Student',fatherName:'Integration Father',fatherOccupation:'Teacher',fatherMobile:'9876543210',fatherEmail:'father@example.test',motherOccupation:'Teacher',motherMobile:'9123456789',motherEmail:'mother@example.test',motherName:'Integration Mother',dateOfBirth:'2014-01-02',gender:'Female',className:'6',schoolName:'Integration School',board:'CBSE',mobile:'9826763101',parentMobile:'9876543210',email:'student@example.test',state:'Madhya Pradesh',district:'Khargone',city:'Khargone',address:'Integration-only address',pinCode:'451001'};
 test('talent registration, secure gateway lifecycle, admin reports and notification truthfulness',{timeout:180000},async t=>{
   const dbName='bkg_talent_test_'+randomBytes(8).toString('hex');mongoose.set('sanitizeFilter',true);mongoose.set('strictQuery',true);
-  t.after(async()=>{if(mongoose.connection.readyState===1&&mongoose.connection.name===dbName){for(const reg of await TalentRegistration.find().lean())await removeTalentFiles(reg.documents);assert.match(dbName,/^bkg_talent_test_[a-f0-9]{16}$/);await mongoose.connection.dropDatabase();}await mongoose.disconnect();});
+  t.after(async()=>{try{if(mongoose.connection.readyState===1&&mongoose.connection.name===dbName){for(const reg of await TalentRegistration.find().lean())await removeTalentFiles(reg.documents);await dropTalentTestDatabase(mongoose.connection,dbName);}}finally{await mongoose.disconnect();}});
   await mongoose.connect(process.env.TEST_MONGODB_URI||'mongodb://127.0.0.1:27017',{dbName,serverSelectionTimeoutMS:5000});await initializeTalent();
   const password='integration-only-admin-password',hash=await bcrypt.hash(password,12);
   const oldId=new mongoose.Types.ObjectId();await mongoose.connection.db.collection('adminusers').insertOne({_id:oldId,name:'Legacy Admin',email:'legacy@example.test',role:'super_admin',passwordHash:hash,active:true,tokenVersion:0});await migrateLegacyCollections();assert.equal(String((await AdminUser.findOne({email:'legacy@example.test'}))._id),String(oldId));
@@ -200,8 +201,9 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
   await t.test('new fees preserve existing orders and support INR 1 capture and refund',async()=>{
     const before=(await admin.get('/api/v1/admin/talent/settings')).body.data.settings;
     assert.equal((await adminWrite('patch','settings/fee',{feePaise:100,version:before.version})).status,200);
-    const created=await submit({...profile,name:'One Rupee Student',className:'4'},randomBytes(32).toString('base64url'),randomUUID(),null);
-    assert.equal(created.status,201,JSON.stringify(created.body));assert.equal(created.body.data.registration.amountPaise,100);assert.equal(created.body.data.registration.profile.className,'4');
+    const created=await submit({...profile,name:'One Rupee Student',className:'11',subject:'Biology'},randomBytes(32).toString('base64url'),randomUUID(),null);
+    assert.equal(created.status,201,JSON.stringify(created.body));assert.equal(created.body.data.registration.amountPaise,100);assert.equal(created.body.data.registration.profile.className,'11');
+    assert.equal(created.body.data.registration.profile.subject,'Biology');
     const fresh=await TalentRegistration.findOne({registrationId:created.body.data.registration.registrationId});
     const {ensureTalentOrder,syncTalentPayment}=await import('../../services/talentPayments.js');
     const order=await ensureTalentOrder(fresh._id,gateway);assert.equal(order.amount,100);
@@ -211,6 +213,9 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     const item=payment('captured',{order_id:order.id,amount:100});
     await syncTalentPayment(item.id,gateway,'reconcile',fresh._id);
     assert.equal((await TalentRegistration.findById(fresh._id)).paymentStatus,'PAYMENT_SUCCESS');
+    const filtered=await admin.get('/api/v1/admin/talent/registrations?className=11&subject=Biology');assert.equal(filtered.status,200);assert.equal(filtered.body.data.total,1);assert.equal(filtered.body.data.items[0].profile.subject,'Biology');
+    const papers=await admin.get('/api/v1/admin/talent/offline/students?className=11&subject=Biology');assert.equal(papers.status,200);assert.equal(papers.body.data.items.length,1);assert.equal(papers.body.data.items[0].registration.profile.subject,'Biology');
+    assert.equal((await admin.get('/api/v1/admin/talent/offline/students?subject=Commerce')).status,400);
     payments.set(item.id,{...item,status:'refunded',amount_refunded:100});
     await syncTalentPayment(item.id,gateway,'reconcile',fresh._id);
     assert.equal((await TalentRegistration.findById(fresh._id)).paymentStatus,'PAYMENT_REFUNDED');
