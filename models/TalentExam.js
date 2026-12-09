@@ -47,6 +47,7 @@ export const TalentSettings=mongoose.model('TalentSettings',settingsSchema);
 const documentSchema=new Schema({id:{type:String,required:true},type:{type:String,enum:['photograph','document'],required:true},diskName:{type:String,required:true},mime:{type:String,required:true},name:{type:String,required:true},size:{type:Number,required:true}},{_id:false,strict:'throw'});
 const registrationSchema=new Schema({
   registrationId:{type:String,required:true,unique:true,match:registrationIdPattern},examKey:{type:String,required:true,default:'talent-search'},
+  registrationSequence:{type:Number,min:1,validate:Number.isSafeInteger,index:{unique:true,sparse:true}},
   studentId:{type:oid,ref:'Student',required:true},
   profile:{name:{type:String,required:true,maxlength:180},mobile:{type:String,required:true,maxlength:10},email:{type:String,required:true,maxlength:254},...profileFields},
   fingerprint:{type:String,required:true},nameKey:{type:String,required:true},schoolKey:{type:String,required:true},
@@ -67,6 +68,9 @@ const registrationSchema=new Schema({
 registrationSchema.index({examKey:1,fingerprint:1},{unique:true});
 registrationSchema.index({'profile.className':1,createdAt:-1});registrationSchema.index({'profile.district':1,createdAt:-1});registrationSchema.index({schoolKey:1});
 export const TalentRegistration=mongoose.model('TalentRegistration',registrationSchema);
+export const TalentRegistrationCounter=mongoose.model('TalentRegistrationCounter',new Schema({
+  _id:{type:String},value:{type:Number,required:true,min:0,validate:Number.isSafeInteger},
+},{...options,collection:'registration_counters'}));
 const paymentSchema=new Schema({
   kind:{type:String,enum:['talent'],default:'talent',required:true},registrationId:{type:oid,ref:'TalentRegistration',required:true,index:true},studentId:{type:oid,ref:'Student',required:true},
   gatewayPaymentId:{type:String,required:true},orderId:{type:String,required:true,index:true},

@@ -1,4 +1,5 @@
-import { validRegistrationId,createRegistrationId } from '../services/talentIdentifiers.js';
+import {initializeRegistrationNumbers,reserveRegistrationNumber} from '../services/talentRegistrationNumbers.js';
+import { validRegistrationId } from '../services/talentIdentifiers.js';
 import { settingsFee,registrationFee,DEFAULT_TALENT_FEE } from '../config/talentFee.js';
 import express,{ Router } from 'express';
 import multer from 'multer';
@@ -7,7 +8,7 @@ import { rateLimit } from 'express-rate-limit';
 import { randomUUID,randomBytes } from 'node:crypto';
 import { Student } from '../models/Institute.js';
 import { AuditLog } from '../models/Content.js';
-import { TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery,PAYMENT_STATUSES,TALENT_CLASSES,TALENT_RECORD_CLASSES,TALENT_SUBJECTS } from '../models/TalentExam.js';
+import { TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery,TalentRegistrationCounter,PAYMENT_STATUSES,TALENT_CLASSES,TALENT_RECORD_CLASSES,TALENT_SUBJECTS } from '../models/TalentExam.js';
 import { requireAuth,requireOrigin,requireCsrf,fail } from '../middleware/auth.js';
 import { validateProfile,fingerprint,normalizeName,tokenHash,validToken,settingsInput } from '../services/talentValidation.js';
 import { gatewayReady,razorpayGateway,signatureMatches } from '../services/talentGateway.js';
@@ -28,7 +29,8 @@ const upload=multer({storage:multer.memoryStorage(),limits:{files:2,fileSize:5*1
 export const talentReady=config=>gatewayReady(config)&&/^[a-f0-9]{64}$/i.test(config.fileKey||'');
 export async function initializeTalent(){
   await initializeOfflineExam();
-  for(const Model of [TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery])await Model.createIndexes();
+  for(const Model of [TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery,TalentRegistrationCounter])await Model.createIndexes();
+  await initializeRegistrationNumbers();
   await TalentSettings.updateOne({key:'talent-search'},{$setOnInsert:{key:'talent-search'}},{upsert:true});
   await TalentSettings.updateOne(serverFilter({key:'talent-search',paymentHold:{$exists:false}}),{$set:{paymentHold:true}});
   await TalentSettings.updateOne({key:'talent-search'},{$set:{examinationMode:'OFFLINE'}});
@@ -40,7 +42,7 @@ export function canRegister(settings,config,now=new Date()){
 export const canPay=(settings,config)=>settings?.paymentHold===false&&talentReady(config);
 export function publicTalentRecord(reg){
   const row=reg.toObject?reg.toObject():reg;
-  return {registrationId:row.registrationId,profile:row.profile,registrationStatus:row.registrationStatus,paymentStatus:row.paymentStatus,amountPaise:registrationFee(row),currency:row.currency,createdAt:row.createdAt,confirmedAt:row.confirmedAt,refundAmountPaise:row.refundAmountPaise,revision:row.revision,requiresReview:row.requiresReview,passwordChanged:(row.credentialVersion||1)>1,
+  return {registrationId:row.registrationId,registrationSequence:row.registrationSequence,profile:row.profile,registrationStatus:row.registrationStatus,paymentStatus:row.paymentStatus,amountPaise:registrationFee(row),currency:row.currency,createdAt:row.createdAt,confirmedAt:row.confirmedAt,refundAmountPaise:row.refundAmountPaise,revision:row.revision,requiresReview:row.requiresReview,passwordChanged:(row.credentialVersion||1)>1,
     payment:row.currentPaymentId&&typeof row.currentPaymentId==='object'&&row.currentPaymentId.gatewayPaymentId?{transactionId:row.currentPaymentId.gatewayPaymentId,method:row.currentPaymentId.method,status:row.currentPaymentId.status,verifiedAt:row.currentPaymentId.paidAt||row.currentPaymentId.verifiedAt}:null,
     documents:row.documents.map(({id,type,mime,name,size})=>({id,type,mime,name,size})),orderState:row.orderState};
 }
@@ -56,7 +58,7 @@ export function talentPublicRoutes(config,databaseReady){
   router.get('/settings',async(_req,res)=>{
     const settings=await TalentSettings.findOne({key:'talent-search'}).select('-updatedBy -__v').lean();
     if(!settings)throw fail(503,'EXAM_UNAVAILABLE','Examination information is unavailable');
-    res.json({data:{settings:{...settings,_id:undefined,feePaise:settingsFee(settings),currency:'INR'},acceptingRegistrations:canRegister(settings,settingsConfig),paymentConfigured:gatewayReady(settingsConfig),checkoutFlow:'payment-first',subjectOptions:TALENT_SUBJECTS,subjectRequiredForClasses:['11','12']}});
+    res.json({data:{settings:{...settings,_id:undefined,feePaise:settingsFee(settings),currency:'INR'},acceptingRegistrations:canRegister(settings,settingsConfig),paymentConfigured:gatewayReady(settingsConfig),checkoutFlow:'payment-first',subjectOptions:TALENT_SUBJECTS,subjectRequiredForClasses:['11','12'],registrationNumberFormat:'BKG-000001'}});
   });
   router.post('/login',requireOrigin(config.origins),limit(10),async(req,res)=>{
     const {registrationId,password}=req.body||{};
@@ -93,8 +95,9 @@ export function talentPublicRoutes(config,databaseReady){
     const documents=Object.values(req.files||{}).some(files=>files.length)?await saveTalentFiles(req.files,settingsConfig,false):[],session=await mongoose.startSession();let result;
     try{
       for(let numberAttempt=0;numberAttempt<5;numberAttempt++){try{await session.withTransaction(async()=>{
+        const number=await reserveRegistrationNumber(session);
         const [student]=await Student.create([{name:profile.name,email:profile.email,mobile:profile.mobile,source:'talent',status:'inactive'}],{session});
-        [result]=await TalentRegistration.create([{registrationId:(config.registrationIdFactory||createRegistrationId)(),studentId:student._id,amountPaise:settingsFee(settings),profile,fingerprint:fingerprint(profile),nameKey:normalizeName(profile.name),schoolKey:normalizeName(profile.schoolName),accessTokenHash:tokenHash(token),passwordHash:issued.passwordHash,credentialCiphertext:issued.credentialCiphertext,credentialsAfterPayment:true,idempotencyKey,documents,consentAt:new Date()}],{session});
+        [result]=await TalentRegistration.create([{registrationId:config.registrationIdFactory?config.registrationIdFactory():number.registrationId,registrationSequence:number.registrationSequence,studentId:student._id,amountPaise:settingsFee(settings),profile,fingerprint:fingerprint(profile),nameKey:normalizeName(profile.name),schoolKey:normalizeName(profile.schoolName),accessTokenHash:tokenHash(token),passwordHash:issued.passwordHash,credentialCiphertext:issued.credentialCiphertext,credentialsAfterPayment:true,idempotencyKey,documents,consentAt:new Date()}],{session});
         await AuditLog.create([{action:'talent-form-submitted',resource:'talent-exam',recordId:result.registrationId}],{session});
       });break;}catch(error){if(error.code===11000&&error.keyPattern?.registrationId&&numberAttempt<4)continue;throw error;}}
     }catch(error){await removeTalentFiles(documents);if(error.code===11000&&error.keyPattern?.registrationId)throw fail(503,'REGISTRATION_RETRY','Registration could not be saved. Please try again');if(error.code===11000){const replay=await TalentRegistration.findOne({idempotencyKey}).select('+accessTokenHash +credentialCiphertext');if(replay?.accessTokenHash===tokenHash(token))return res.json({data:{registration:publicTalentRecord(replay)}});throw fail(409,'ALREADY_REGISTERED','A registration already exists for this student. Use your saved registration link or contact the BKG CLASSES office');}throw error;}
