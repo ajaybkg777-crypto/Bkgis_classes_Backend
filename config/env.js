@@ -9,6 +9,12 @@ export function readConfig(env = process.env) {
   if (!mongoUri || !/^mongodb(?:\+srv)?:\/\//.test(mongoUri)) {
     throw new Error('Set MONGODB_URI to a valid MongoDB connection URI');
   }
+  if(env.NODE_TLS_REJECT_UNAUTHORIZED==='0')throw new Error('TLS certificate verification must remain enabled');
+  const mongoOptions=new URLSearchParams(mongoUri.includes('?')?mongoUri.slice(mongoUri.indexOf('?')+1):'');
+  for(const [name,value]of mongoOptions){
+    const option=name.toLowerCase(),flag=value.toLowerCase();
+    if((['tls','ssl','sslvalidate'].includes(option)&&flag==='false')||(['tlsinsecure','tlsallowinvalidcertificates','tlsallowinvalidhostnames'].includes(option)&&flag==='true'))throw new Error('MongoDB TLS verification cannot be disabled');
+  }
   const origins = (env.CLIENT_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean);
   if (origins.length === 0) throw new Error('Set CLIENT_ORIGINS to the two React application origins');
   for (const origin of origins) {
