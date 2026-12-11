@@ -10,5 +10,5 @@ test('selected export rejects arbitrary keys and excludes all unselected fields'
  assert.equal(sheet.getCell('A1').value,'Student name');assert.equal(sheet.getCell('A2').value,rows[0].profile.name);assert.equal(sheet.getCell('A2').type,ExcelJS.ValueType.String);
  assert.ok(Number.isFinite(sheet.getRow(2).height));assert.equal(sheet.getCell('B2').value,'BKG-000001');
  const pdf=await customPdf(rows,selectedFields('registrationId'));assert.equal(pdf.subarray(0,4).toString(),'%PDF');
- assert.throws(()=>customPdf(Array(1001).fill(rows[0]),selectedFields('name')));
+ const largePdf=await customPdf(Array(1001).fill(rows[0]),selectedFields('registrationId'));assert.equal(largePdf.subarray(0,4).toString(),'%PDF');
 });

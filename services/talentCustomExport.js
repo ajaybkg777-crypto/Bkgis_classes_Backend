@@ -27,7 +27,6 @@ export async function customExcel(rows,fields){
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 export function customPdf(rows,fields){
-  if(rows.length>1000)throw fail(413,'REPORT_TOO_LARGE','Filter PDF reports to at most 1,000 students');
   return new Promise((resolve,reject)=>{
     const doc=new PDFDocument({size:'A4',margin:44}),chunks=[];doc.on('data',c=>chunks.push(c));doc.on('error',reject);doc.on('end',()=>resolve(Buffer.concat(chunks)));
     doc.registerFont('report',fileURLToPath(new URL('../assets/NotoSansDevanagari.ttf',import.meta.url)));
