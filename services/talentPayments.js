@@ -1,3 +1,4 @@
+import {reserveRegistrationNumber} from './talentRegistrationNumbers.js';
 import mongoose from 'mongoose';
 import { registrationFee } from '../config/talentFee.js';
 import { randomUUID,createHash } from 'node:crypto';
@@ -7,7 +8,7 @@ import { fail } from '../middleware/auth.js';
 import { serverFilter } from '../utils/serverFilter.js';
 import { signatureMatches } from './talentGateway.js';
 const validPayment=id=>typeof id==='string'&&/^pay_[A-Za-z0-9]{4,80}$/.test(id);
-export function checkOrder(order,reg){if(!order||!/^order_[A-Za-z0-9]{4,80}$/.test(order.id)||order.amount!==registrationFee(reg)||order.currency!=='INR'||order.receipt!==reg.registrationId)throw fail(502,'ORDER_MISMATCH','Payment order could not be verified');}
+export function checkOrder(order,reg){if(!order||!/^order_[A-Za-z0-9]{4,80}$/.test(order.id)||order.amount!==registrationFee(reg)||order.currency!=='INR'||order.receipt!==(reg.checkoutReference||reg.registrationId))throw fail(502,'ORDER_MISMATCH','Payment order could not be verified');}
 export async function ensureTalentOrder(registrationId,gateway){
   let reg=await TalentRegistration.findById(registrationId);
   if(reg.paymentStatus==='PAYMENT_SUCCESS')throw fail(409,'ALREADY_PAID','Registration is already paid');
@@ -55,6 +56,9 @@ export async function syncTalentPayment(paymentId,gateway,source='reconcile',exp
     current.currentPaymentId=chosen._id;current.refundAmountPaise=settled.reduce((sum,p)=>sum+p.refundAmountPaise,0);
     current.paymentStatus=fullyPaid.length?'PAYMENT_SUCCESS':settled.length?'PAYMENT_REFUNDED':chosen.status==='failed'?'PAYMENT_FAILED':'PAYMENT_PENDING';
     current.registrationStatus=fullyPaid.length?'REGISTRATION_CONFIRMED':'FORM_SUBMITTED';current.requiresReview=settled.length>1||settled.some(p=>p.refundAmountPaise>0&&p.refundAmountPaise<p.amountPaise);
+    if(fullyPaid.length&&current.numberAfterPayment&&!current.registrationSequence){
+      const number=await reserveRegistrationNumber(session);current.checkoutReference||=current.registrationId;current.registrationId=number.registrationId;current.registrationSequence=number.registrationSequence;
+    }
     if(fullyPaid.length&&!current.confirmedAt)current.confirmedAt=new Date();
     if(!wasConfirmed&&current.registrationStatus==='REGISTRATION_CONFIRMED'&&current.credentialCiphertext){
       current.checkoutCredentialCiphertext=current.credentialCiphertext;

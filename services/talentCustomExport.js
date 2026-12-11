@@ -12,7 +12,7 @@ export function selectedFields(value){
   return keys.map(key=>exportFields.find(([id])=>id===key));
 }
 function value(reg,key,index){
-  const special={serial:reg.registrationSequence??index+1,registrationId:reg.registrationId,fee:registrationFee(reg)/100,registrationStatus:reg.registrationStatus,paymentStatus:reg.paymentStatus,transaction:reg.currentPaymentId?.gatewayPaymentId||'',method:reg.currentPaymentId?.method||'',createdAt:reg.createdAt?new Date(reg.createdAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST':''};
+  const special={serial:reg.registrationSequence??index+1,registrationId:reg.numberAfterPayment&&!reg.registrationSequence?'':reg.registrationId,fee:registrationFee(reg)/100,registrationStatus:reg.registrationStatus,paymentStatus:reg.paymentStatus,transaction:reg.currentPaymentId?.gatewayPaymentId||'',method:reg.currentPaymentId?.method||'',createdAt:reg.createdAt?new Date(reg.createdAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST':''};
   return Object.hasOwn(special,key)?special[key]:reg.profile?.[key]??'';
 }
 export async function customExcel(rows,fields){

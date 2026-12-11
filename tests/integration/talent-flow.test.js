@@ -85,7 +85,7 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     assert.equal((await submit({...profile,className:'3'})).status,400);
     assert.equal((await submit({...profile,mobile:'123'})).status,400);
     assert.equal((await submit(profile,token,randomUUID(),Buffer.from('<svg/>'))).status,400);
-    const response=await submit();assert.equal(response.status,201,JSON.stringify(response.body));id=response.body.data.registration.registrationId;assert.equal(response.body.data.credentials,undefined);assert.match(id,/^BKG-[0-9]{6,12}$/);assert.equal(response.body.data.registration.registrationSequence,1);
+    const response=await submit();assert.equal(response.status,201,JSON.stringify(response.body));id=response.body.data.registration.registrationId;assert.equal(response.body.data.credentials,undefined);assert.match(id,/^BKG-[A-HJ-NP-Z2-9]{8}$/);assert.equal(response.body.data.registration.registrationSequence,undefined);
     assert.equal((await submit()).body.data.registration.registrationId,id);
     assert.equal((await submit(profile,randomBytes(32).toString('base64url'),randomUUID())).status,409);
     assert.equal(await TalentRegistration.countDocuments(),1);assert.equal(await Student.countDocuments({source:'talent'}),1);
@@ -113,7 +113,7 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
   await t.test('failed and authorized payments do not confirm; only verified captured payment confirms',async()=>{
     const failed=payment('failed');assert.equal((await webhook('payment.failed',failed)).status,200);assert.equal((await pub('get')).body.data.registration.paymentStatus,'PAYMENT_FAILED');
     const authorized=payment('authorized');assert.equal((await webhook('payment.authorized',authorized)).status,200);assert.equal((await pub('get')).body.data.registration.registrationStatus,'FORM_SUBMITTED');
-    captured=payment();const signature=createHmac('sha256',config.talent.keySecret).update(orderId+'|'+captured.id).digest('hex');const verified=await pub('post','/verify',{razorpay_order_id:orderId,razorpay_payment_id:captured.id,razorpay_signature:signature});assert.equal(verified.status,200,JSON.stringify(verified.body));assert.equal(verified.body.data.registration.registrationStatus,'REGISTRATION_CONFIRMED');
+    captured=payment();const signature=createHmac('sha256',config.talent.keySecret).update(orderId+'|'+captured.id).digest('hex');const verified=await pub('post','/verify',{razorpay_order_id:orderId,razorpay_payment_id:captured.id,razorpay_signature:signature});assert.equal(verified.status,200,JSON.stringify(verified.body));assert.equal(verified.body.data.registration.registrationStatus,'REGISTRATION_CONFIRMED');const privateReference=id;id=verified.body.data.registration.registrationId;assert.equal(id,'BKG-000001');assert.equal((await publicClient.get('/api/v1/public/talent/registrations/'+privateReference).set('X-Registration-Token',token)).status,200);
     const details=await pub('post','/credentials');assert.equal(details.status,200,JSON.stringify(details.body));studentPassword=details.body.data.credentials.password;assert.equal(studentPassword.length,10);
     assert.equal(details.body.data.credentials.registrationId,id);
     assert.equal(await TalentDelivery.countDocuments(),1);assert.equal((await pub('post','/order')).status,409);

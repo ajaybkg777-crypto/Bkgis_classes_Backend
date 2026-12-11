@@ -6,7 +6,7 @@ const key='talent-search';
 export async function initializeRegistrationNumbers(){
   const [last,count]=await Promise.all([
     TalentRegistration.findOne(serverFilter({registrationSequence:{$exists:true}})).sort({registrationSequence:-1}).select('registrationSequence').lean(),
-    TalentRegistration.countDocuments(),
+    TalentRegistration.countDocuments(serverFilter({confirmedAt:{$exists:true}})),
   ]);
   // Existing IDs remain immutable; reserve their count before issuing the new series.
   const floor=Math.max(count,Number.isSafeInteger(last?.registrationSequence)?last.registrationSequence:0);

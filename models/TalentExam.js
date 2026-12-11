@@ -47,6 +47,8 @@ export const TalentSettings=mongoose.model('TalentSettings',settingsSchema);
 const documentSchema=new Schema({id:{type:String,required:true},type:{type:String,enum:['photograph','document'],required:true},diskName:{type:String,required:true},mime:{type:String,required:true},name:{type:String,required:true},size:{type:Number,required:true}},{_id:false,strict:'throw'});
 const registrationSchema=new Schema({
   registrationId:{type:String,required:true,unique:true,match:registrationIdPattern},examKey:{type:String,required:true,default:'talent-search'},
+  checkoutReference:{type:String,index:{unique:true,sparse:true}},
+  numberAfterPayment:{type:Boolean,default:false},
   registrationSequence:{type:Number,min:1,validate:Number.isSafeInteger,index:{unique:true,sparse:true}},
   studentId:{type:oid,ref:'Student',required:true},
   profile:{name:{type:String,required:true,maxlength:180},mobile:{type:String,required:true,maxlength:10},email:{type:String,required:true,maxlength:254},...profileFields},

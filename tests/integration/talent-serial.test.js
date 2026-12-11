@@ -1,3 +1,4 @@
+import {syncTalentPayment} from '../../services/talentPayments.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -24,16 +25,21 @@ test('serial numbers stay unique under concurrent submissions, roll back safely 
   await TalentRegistration.create({registrationId,studentId:student._id,profile:p,fingerprint:fingerprint(p),nameKey:p.name.toLowerCase(),schoolKey:'test school',accessTokenHash:tokenHash(randomBytes(32).toString('base64url')),idempotencyKey:randomUUID(),consentAt:new Date()});
  }
  await initializeRegistrationNumbers();
- const session=await mongoose.startSession();try{session.startTransaction();assert.equal((await reserveRegistrationNumber(session)).registrationSequence,3);await session.abortTransaction();}finally{await session.endSession();}
+ const session=await mongoose.startSession();try{session.startTransaction();assert.equal((await reserveRegistrationNumber(session)).registrationSequence,1);await session.abortTransaction();}finally{await session.endSession();}
  await TalentSettings.updateOne({key:'talent-search'},{$set:{registrationOpen:true,paymentHold:true}});
  const app=createApp(config),applicants=Array.from({length:4},(_,index)=>({profile:{...profile,name:'Concurrent Student '+index},token:randomBytes(32).toString('base64url'),key:randomUUID()}));
  const submit=a=>request(app).post('/api/v1/public/talent/registrations').set('Origin',origin).set('X-Registration-Token',a.token).set('Idempotency-Key',a.key).field('details',JSON.stringify(a.profile)).field('consent','true');
  const replies=await Promise.all(applicants.map(submit));for(const r of replies)assert.equal(r.status,201,JSON.stringify(r.body));
- const numbers=replies.map(r=>r.body.data.registration.registrationSequence).sort((a,b)=>a-b);assert.deepEqual(numbers,[3,4,5,6]);
- assert.equal(new Set(replies.map(r=>r.body.data.registration.registrationId)).size,4);
- for(const r of replies){const reg=r.body.data.registration;assert.equal(reg.registrationId,'BKG-'+String(reg.registrationSequence).padStart(6,'0'));assert.equal((await request(app).get('/api/v1/public/talent/registrations/'+reg.registrationId)).status,404);}
- const replay=await submit(applicants[0]);assert.equal(replay.status,200);assert.equal(replay.body.data.registration.registrationId,replies[0].body.data.registration.registrationId);
- assert.equal((await TalentRegistrationCounter.findById('talent-search')).value,6);assert.equal(await TalentRegistration.countDocuments(),6);assert.equal(await Student.countDocuments(),6);
+ for(const reply of replies)assert.equal(reply.body.data.registration.registrationSequence,undefined);
+ assert.equal((await TalentRegistrationCounter.findById('talent-search')).value,0);
+ const gatewayRows=[];for(let i=0;i<replies.length;i++){const ref=replies[i].body.data.registration.registrationId,orderId='order_serial'+i;await TalentRegistration.updateOne({registrationId:ref},{$set:{orderId,orderState:'ready'}});gatewayRows.push({ref,orderId,id:'pay_serial'+i,amount:replies[i].body.data.registration.amountPaise});}
+ const gateway={fetchOrder:async id=>{const r=gatewayRows.find(x=>x.orderId===id);return {id,receipt:r.ref,amount:r.amount,currency:'INR'};},fetchPayment:async id=>{const r=gatewayRows.find(x=>x.id===id);return{id,order_id:r.orderId,amount:r.amount,currency:'INR',status:'captured',captured:true,method:'upi'};}};
+ await Promise.all(gatewayRows.map(r=>syncTalentPayment(r.id,gateway)));
+ const saved=await TalentRegistration.find({numberAfterPayment:true}).sort({registrationSequence:1});assert.deepEqual(saved.map(r=>r.registrationSequence),[1,2,3,4]);assert.deepEqual(saved.map(r=>r.registrationId),['BKG-000001','BKG-000002','BKG-000003','BKG-000004']);
+ await syncTalentPayment(gatewayRows[0].id,gateway);assert.equal((await TalentRegistrationCounter.findById('talent-search')).value,4);
+ for(let i=0;i<replies.length;i++){const ref=gatewayRows[i].ref;assert.equal((await request(app).get('/api/v1/public/talent/registrations/'+ref)).status,404);const own=await request(app).get('/api/v1/public/talent/registrations/'+ref).set('X-Registration-Token',applicants[i].token);assert.equal(own.status,200);assert.match(own.body.data.registration.registrationId,/^BKG-00000[1-4]$/);}
+ const replay=await submit(applicants[0]);assert.equal(replay.status,200);assert.ok(saved.some(r=>r.registrationId===replay.body.data.registration.registrationId));
  for(const id of legacy)assert.ok(await TalentRegistration.exists({registrationId:id}));
- await initializeRegistrationNumbers();assert.equal((await TalentRegistrationCounter.findById('talent-search')).value,6);
+ await initializeRegistrationNumbers();assert.equal((await TalentRegistrationCounter.findById('talent-search')).value,4);
+
 });
