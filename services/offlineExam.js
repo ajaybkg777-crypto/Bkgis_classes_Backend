@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import {admitCardPdf} from './admitCardPdf.js';
 import { fileURLToPath } from 'node:url';
 import { AdmitCard } from '../models/OfflineExam.js';
 import { TalentSettings } from '../models/TalentExam.js';
@@ -15,6 +16,7 @@ export async function studentAdmitCard(reg){
   return offlinePdf('Admit card',[{...card,registration:reg}],settings);
 }
 export function offlinePdf(kind,rows,settings){
+  if(kind==='Admit card')return admitCardPdf(rows,settings);
   return new Promise((resolve,reject)=>{
     const doc=new PDFDocument({size:'A4',margin:44,bufferPages:true}),chunks=[];
     doc.on('data',part=>chunks.push(part));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject);
