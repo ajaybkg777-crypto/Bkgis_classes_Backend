@@ -10,7 +10,7 @@ import { randomBytes } from 'node:crypto';
 const dummyHash = bcrypt.hash(randomBytes(32).toString('hex'), 12);
 export function authRoutes(config) {
   const router = Router(); const authenticated = requireAuth(config);
-  const loginLimit = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false,
+  const loginLimit = rateLimit({ windowMs: 15 * 60_000, limit: 10, skipSuccessfulRequests: true, standardHeaders: 'draft-8', legacyHeaders: false,
     handler: (req, res) => res.status(429).json({ error: { code: 'LOGIN_RATE_LIMITED', message: 'Too many login attempts; try again later', requestId: req.requestId } }) });
   router.get('/me', authenticated, (req, res) => res.json({ data: { user: publicUser(req.auth.user), csrfToken: req.auth.csrfToken } }));
   router.post('/login', requireOrigin(config.origins), loginLimit, async (req, res) => {
