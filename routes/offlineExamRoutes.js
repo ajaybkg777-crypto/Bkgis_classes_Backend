@@ -31,6 +31,21 @@ export function offlineExamRoutes(config){
   const router=Router();
   router.get('/centres',async(_req,res)=>res.json({data:{items:await ExaminationCentre.find().sort({name:1}).lean()}}));
   router.get('/students',async(req,res)=>res.json({data:{items:await offlineRows(req.query)}}));
+  router.get('/admit-template',async(_req,res)=>{
+    const settings=await TalentSettings.findOne({key:'talent-search'}).lean();
+    const row={registration:{registrationId:'SAMPLE-NOT-VALID',profile:{name:'Sample student',fatherName:'Sample father',className:'11',subject:'Mathematics',schoolName:'Sample school'}},rollNumber:'SAMPLE-001',centre:{name:'Sample examination centre',address:'Centre address will appear here'}};
+    const pdf=await offlinePdf('Admit card',[row],settings);
+    res.set({'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="BKG-Admit-Card-Sample.pdf"','Cache-Control':'private, no-store'}).send(pdf);
+  });
+  router.get('/admit-cards',async(req,res)=>{
+    const rows=await offlineRows(req.query),assigned=rows.filter(row=>row.rollNumber&&row.centre?.active);
+    if(!assigned.length)throw fail(409,'NOT_ASSIGNED','Generate admit cards for these students first');
+    if(assigned.length!==rows.length)throw fail(409,'INCOMPLETE_ASSIGNMENTS','Some students lack an active centre or roll number. Complete assignments before downloading this batch');
+    const settings=await TalentSettings.findOne({key:'talent-search'}).lean();
+    const pdf=await offlinePdf('Admit card',assigned,settings);
+    await AuditLog.create({actor:req.auth.user._id,action:'admit-cards-bulk-download',resource:'offline-examination',details:{count:assigned.length}});
+    res.set({'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="BKG-All-Admit-Cards.pdf"','Cache-Control':'private, no-store'}).send(pdf);
+  });
   router.get('/print',async(req,res)=>{
     if(!['attendance','centres'].includes(req.query.kind))throw fail(400,'INVALID_REPORT','Select attendance or centre list');
     const rows=await offlineRows(req.query),settings=await TalentSettings.findOne({key:'talent-search'}).lean();
@@ -45,6 +60,27 @@ export function offlineExamRoutes(config){
     res.set({'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="BKG-Admit-Card.pdf"','Cache-Control':'private, no-store'}).send(pdf);
   });
   router.use(requireOrigin(config.origins),requireCsrf);
+  router.post('/generate-admit-cards',async(req,res)=>{
+    bodyOnly(req.body,['centre','className','subject','publish']);
+    if(!objectId(req.body.centre)||typeof req.body.publish!=='boolean')throw fail(400,'INVALID_ASSIGNMENT','Choose a centre and release setting');
+    const result=await mutate(req,'admit-cards-bulk-generation',undefined,async session=>{
+      const centre=await ExaminationCentre.findOne({_id:req.body.centre,active:true}).session(session);
+      if(!centre)throw fail(400,'INVALID_CENTRE','Choose an active centre');
+      const settings=await TalentSettings.findOne({key:'talent-search'}).session(session);
+      if(req.body.publish&&(!settings?.examDate||!settings.reportingTime||settings.reportingTime>settings.examDate||!settings.instructions?.trim()))throw fail(409,'SCHEDULE_INCOMPLETE','Set examination date, reporting time and instructions before releasing admit cards');
+      const filter={registrationStatus:'REGISTRATION_CONFIRMED',paymentStatus:'PAYMENT_SUCCESS'};
+      if(req.body.className){if(!TALENT_RECORD_CLASSES.includes(req.body.className))throw fail(400,'INVALID_CLASS','Choose a valid class');filter['profile.className']=req.body.className;}
+      if(req.body.subject){if(!TALENT_SUBJECTS.includes(req.body.subject))throw fail(400,'INVALID_SUBJECT','Choose Biology or Mathematics');filter['profile.subject']=req.body.subject;}
+      const regs=await TalentRegistration.find(filter).sort({registrationSequence:1,createdAt:1}).session(session);
+      let created=0,released=0,preserved=0;
+      for(const reg of regs){
+        const existing=await AdmitCard.findOne({registration:reg._id}).session(session);
+        if(existing){preserved++;if(req.body.publish&&!existing.published){if(!await ExaminationCentre.exists({_id:existing.centre,active:true}).session(session))throw fail(409,'INVALID_CENTRE','An existing assignment has an inactive centre; correct it before release');existing.published=true;existing.publishedAt=new Date();existing.updatedBy=req.auth.user._id;existing.version++;await existing.save({session});released++;}continue;}
+        await AdmitCard.create([{registration:reg._id,centre:centre._id,rollNumber:reg.registrationId,published:req.body.publish,publishedAt:req.body.publish?new Date():undefined,updatedBy:req.auth.user._id}],{session});created++;if(req.body.publish)released++;
+      }
+      return {matched:regs.length,created,released,preserved};
+    });res.json({data:result});
+  });
   router.post('/centres',async(req,res)=>{
     bodyOnly(req.body,['name','address']);const {name,address}=req.body;
     if(typeof name!=='string'||!name.trim()||name.length>180||typeof address!=='string'||!address.trim()||address.length>1000)throw fail(400,'INVALID_CENTRE','Enter the centre name and complete address');

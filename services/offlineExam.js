@@ -28,7 +28,7 @@ export function offlinePdf(kind,rows,settings){
     function line(label,value){
       doc.fontSize(10);const lines=[];
       for(const paragraph of String(value??'Not assigned').split('\n')){
-        let current='';for(const character of paragraph){if(current&&doc.widthOfString(current+character)>335){lines.push(current);current='';}current+=character;}lines.push(current);
+        let current='';for(const word of paragraph.split(/\s+/)){const candidate=current?current+' '+word:word;if(current&&doc.widthOfString(candidate)>335){lines.push(current);current='';}if(doc.widthOfString(word)>335){for(const character of word){if(current&&doc.widthOfString(current+character)>335){lines.push(current);current='';}current+=character;}}else current=current?current+' '+word:word;}lines.push(current);
       }
       lines.forEach((text,index)=>{space(18);doc.fontSize(10);if(index===0)doc.fillColor('#607087').text(label,44,y,{width:150});doc.fillColor('#173B63').text(text||' ',205,y,{width:340,lineBreak:false});y+=16;});y+=12;
     }

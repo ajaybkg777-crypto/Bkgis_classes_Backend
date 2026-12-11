@@ -166,6 +166,13 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     const created=await adminWrite('post','offline/centres',{name:'Integration Examination Centre',address:'Test-only examination hall, Khargone'});assert.equal(created.status,201,JSON.stringify(created.body));const centre=created.body.data.centre._id;
     const admission=request.agent(app);await admission.post('/api/v1/auth/login').set('Origin',adminOrigin).send({email:'admission@example.test',password});assert.equal((await admission.get('/api/v1/admin/talent/offline/students')).status,403);
     assert.equal((await pub('get','/admit-card')).status,404);
+    const sample=await admin.get('/api/v1/admin/talent/offline/admit-template').buffer(true).parse(binaryResponse);assert.equal(sample.status,200);assert.equal(sample.body.subarray(0,4).toString(),'%PDF');
+    assert.equal((await adminWrite('post','offline/generate-admit-cards',{centre,publish:true})).status,409);
+    const generated=await adminWrite('post','offline/generate-admit-cards',{centre,publish:false,className:'6'});assert.equal(generated.status,200,JSON.stringify(generated.body));assert.equal(generated.body.data.created,1);
+    assert.equal((await AdmitCard.findOne()).rollNumber,id);assert.equal((await pub('get','/admit-card')).status,404);
+    const repeated=await adminWrite('post','offline/generate-admit-cards',{centre,publish:false,className:'6'});assert.equal(repeated.body.data.created,0);assert.equal(repeated.body.data.preserved,1);
+    const bulk=await admin.get('/api/v1/admin/talent/offline/admit-cards?className=6').buffer(true).parse(binaryResponse);assert.equal(bulk.status,200);assert.equal(bulk.body.subarray(0,4).toString(),'%PDF');
+    await AdmitCard.deleteMany({});
     let assignment={centre,rollNumber:'TEST-0001',published:true,version:0};
     assert.equal((await adminWrite('put','offline/students/'+id+'/assignment',assignment)).status,409);
     assignment.published=false;let saved=await adminWrite('put','offline/students/'+id+'/assignment',assignment);assert.equal(saved.status,200,JSON.stringify(saved.body));
