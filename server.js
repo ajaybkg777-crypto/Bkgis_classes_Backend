@@ -7,6 +7,7 @@ import { deliverTalentNotifications } from './services/talentNotifications.js';
 import { reconcileTalentBatch } from './services/talentWorker.js';
 import { migrateLegacyCollections } from './services/legacyCollections.js';
 import {createStartupGate} from './services/startupGate.js';
+import {initializeLoginRateStore} from './services/loginRateStore.js';
 const config = readConfig();
 let initialized=false,stopping=false,connecting=false,retryTimer;
 const ready=()=>initialized&&isDatabaseReady();
@@ -15,7 +16,7 @@ const server=createApp({...config,databaseReady:ready,waitForInitialization:star
 server.on('error',()=>{console.error('API listener failed. Check the configured port and host.');process.exitCode=1;shutdown();});
 async function initialize(){
   if(connecting||stopping||initialized)return;connecting=true;
-  try{await connectDatabase(config.mongoUri);await migrateLegacyCollections();await initializeContent();await initializeTalent();initialized=true;startup.open();console.log('MongoDB connected; institute and Talent Search APIs ready.');}
+  try{await connectDatabase(config.mongoUri);await migrateLegacyCollections();await initializeLoginRateStore();await initializeContent();await initializeTalent();initialized=true;startup.open();console.log('MongoDB connected; institute and Talent Search APIs ready.');}
   catch(error){console.error('Database initialization deferred ('+(error.code||error.name)+'). TLS verification remains enabled; retrying in 30 seconds.');await disconnectDatabase();if(!stopping){retryTimer=setTimeout(initialize,30000);retryTimer.unref();}}
   finally{connecting=false;}
 }
