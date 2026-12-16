@@ -19,6 +19,16 @@ export function createApp(config = {}) {
   if(config.trustProxyHops)app.set('trust proxy',config.trustProxyHops);
   app.use('/api', (_req,res,next)=>{res.set('Cache-Control','private, no-store');next();});
   app.use(requestContext, helmet(), cors({ credentials: true, origin(origin, done) { done(origin && !config.origins?.includes(origin) ? fail(403, 'ORIGIN_DENIED', 'Origin not allowed') : null, true); } }));
+  app.use('/api/v1',async(req,res,next)=>{
+    if(!config.waitForInitialization||['/health','/ready'].includes(req.path))return next();
+    const controller=new AbortController(),closed=()=>controller.abort();res.once('close',closed);
+    try{
+      const initialized=await config.waitForInitialization(controller.signal);
+      if(controller.signal.aborted)return;
+      if(!initialized){res.set('Retry-After','5');throw fail(503,'SERVICE_STARTING','Online services are starting. Please try again shortly');}
+      next();
+    }finally{res.removeListener('close',closed);}
+  });
   app.post('/api/v1/talent/webhook',...talentWebhookRoute(config));
   app.use(express.json({ limit: '1mb' }));
   app.use('/api/v1', healthRoutes(ready));

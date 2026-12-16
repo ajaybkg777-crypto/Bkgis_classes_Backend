@@ -6,14 +6,16 @@ import { initializeTalent } from './routes/talentRoutes.js';
 import { deliverTalentNotifications } from './services/talentNotifications.js';
 import { reconcileTalentBatch } from './services/talentWorker.js';
 import { migrateLegacyCollections } from './services/legacyCollections.js';
+import {createStartupGate} from './services/startupGate.js';
 const config = readConfig();
 let initialized=false,stopping=false,connecting=false,retryTimer;
 const ready=()=>initialized&&isDatabaseReady();
-const server=createApp({...config,databaseReady:ready}).listen(config.port,config.host,()=>console.log(`BKG API listening at http://${config.host}:${config.port}; database initialization pending`));
+const startup=createStartupGate();
+const server=createApp({...config,databaseReady:ready,waitForInitialization:startup.wait}).listen(config.port,config.host,()=>console.log(`BKG API listening at http://${config.host}:${config.port}; database initialization pending`));
 server.on('error',()=>{console.error('API listener failed. Check the configured port and host.');process.exitCode=1;shutdown();});
 async function initialize(){
   if(connecting||stopping||initialized)return;connecting=true;
-  try{await connectDatabase(config.mongoUri);await migrateLegacyCollections();await initializeContent();await initializeTalent();initialized=true;console.log('MongoDB connected; institute and Talent Search APIs ready.');}
+  try{await connectDatabase(config.mongoUri);await migrateLegacyCollections();await initializeContent();await initializeTalent();initialized=true;startup.open();console.log('MongoDB connected; institute and Talent Search APIs ready.');}
   catch(error){console.error('Database initialization deferred ('+(error.code||error.name)+'). TLS verification remains enabled; retrying in 30 seconds.');await disconnectDatabase();if(!stopping){retryTimer=setTimeout(initialize,30000);retryTimer.unref();}}
   finally{connecting=false;}
 }
