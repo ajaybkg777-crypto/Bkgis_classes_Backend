@@ -75,3 +75,5 @@ test('Classes 11 and 12 require an allowed subject; lower classes cannot retain 
  assert.equal(talentFilter({subject:'Mathematics'})['profile.subject'],'Mathematics');
  for(const subject of ['Commerce',{$ne:''}])assert.throws(()=>talentFilter({subject}),{status:400});
 });
+
+test('new registration needs one parent contact and one email only',()=>{const body={...profile};for(const key of ['parentMobile','motherMobile','fatherEmail','motherEmail'])delete body[key];const valid=validateProfile(body,{requireFamilyDetails:true});assert.equal(valid.parentMobile,body.fatherMobile);assert.equal(valid.email,body.email);assert.equal(valid.motherMobile,undefined);assert.throws(()=>validateProfile({...body,fatherMobile:''},{requireFamilyDetails:true}),{status:400});});

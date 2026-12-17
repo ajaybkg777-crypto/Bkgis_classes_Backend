@@ -15,7 +15,7 @@ export function validateProfile(body,{requireFamilyDetails=false,allowLegacyClas
   const out={},errors={};
   for(const[key,[label,max]]of Object.entries(profileRules)){
     if(key==='subject'&&(body[key]===undefined||body[key]==='')){out.subject='';continue;}
-    const value=body[key];if(familyFields.includes(key)&&(value===undefined||value==='')&&(!requireFamilyDetails||key.endsWith('Email'))){if(value==='')out[key]='';continue;}if(typeof value!=='string'||!value.trim()||value.length>max||/[\x00-\x1f\x7f]/.test(value)){errors[key]=label+' is required and must be valid';continue;}out[key]=value.trim().normalize('NFKC');
+    const value=body[key];if(familyFields.includes(key)&&(value===undefined||value==='')&&(!requireFamilyDetails||key.endsWith('Email')||key==='motherMobile')){if(value==='')out[key]='';continue;}if(typeof value!=='string'||!value.trim()||value.length>max||/[\x00-\x1f\x7f]/.test(value)){errors[key]=label+' is required and must be valid';continue;}out[key]=value.trim().normalize('NFKC');
   }
   if(out.email){out.email=out.email.toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email))errors.email='Enter a valid email address';}
   for(const key of ['fatherEmail','motherEmail'])if(out[key]){out[key]=out[key].toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out[key]))errors[key]='Enter a valid email address';}
