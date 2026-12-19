@@ -87,7 +87,7 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     assert.equal((await submit(profile,token,randomUUID(),Buffer.from('<svg/>'))).status,400);
     const response=await submit();assert.equal(response.status,201,JSON.stringify(response.body));id=response.body.data.registration.registrationId;assert.equal(response.body.data.credentials,undefined);assert.match(id,/^BKG-[A-HJ-NP-Z2-9]{8}$/);assert.equal(response.body.data.registration.registrationSequence,undefined);
     assert.equal((await submit()).body.data.registration.registrationId,id);
-    assert.equal((await submit(profile,randomBytes(32).toString('base64url'),randomUUID())).status,409);
+    const retry=await submit(profile,randomBytes(32).toString('base64url'),randomUUID());assert.equal(retry.status,200);assert.ok(retry.body.data.checkout.accessToken);assert.equal(retry.body.data.registration,undefined);
     assert.equal(await TalentRegistration.countDocuments(),1);assert.equal(await Student.countDocuments({source:'talent'}),1);
     assert.equal((await publicClient.get('/api/v1/public/talent/registrations/'+id)).status,404);
     const reg=await TalentRegistration.findOne({registrationId:id}).select('+accessTokenHash');assert.notEqual(reg.accessTokenHash,token);

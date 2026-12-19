@@ -23,6 +23,8 @@ import { initializeOfflineExam } from '../models/OfflineExam.js';
 import { offlineExamRoutes } from './offlineExamRoutes.js';
 import { studentAdmitCard } from '../services/offlineExam.js';
 import { queuePaymentRecovery,consumePaymentRecovery,recoveryNotice } from '../services/talentRecovery.js';
+import { issuePaymentRetry } from '../services/talentPaymentRetry.js';
+import { talentPaymentRetryRoutes } from './talentPaymentRetryRoutes.js';
 import bcrypt from 'bcrypt';
 import { emailReady,emailProvider,verifyTalentEmail } from '../services/talentEmail.js';
 import { issueStudentCredentials,credentialResponse,verifyStudentPassword,createStudentSession,readStudentSession,createPasswordSetup } from '../services/talentCredentials.js';
@@ -57,6 +59,15 @@ async function serveDocument(reg,id,res,config){const doc=reg.documents.find(d=>
 export function talentPublicRoutes(config,databaseReady){
   const router=Router(),settingsConfig=config.talent||{},gateway=config.talentGateway||razorpayGateway(settingsConfig);
   router.use(limit(180,60000),(_req,_res,next)=>databaseReady()?next():next(fail(503,'DATABASE_UNAVAILABLE','Registration service is unavailable')));
+  router.use('/payment-retry',talentPaymentRetryRoutes(config,gateway));
+  async function resumeDuplicate(profile,res){
+    const reg=await TalentRegistration.findOne({examKey:'talent-search',fingerprint:fingerprint(profile)});
+    if(!reg)return false;
+    const checkout=issuePaymentRetry(reg,profile,config);
+    if(checkout){res.json({data:{checkout}});return true;}
+    await AuditLog.create({action:'talent-duplicate-attempt',resource:'talent-exam'});
+    throw fail(409,'ALREADY_REGISTERED','An application with these details already exists. Use your saved link or email recovery to check its payment status.');
+  }
   router.get('/settings',async(_req,res)=>{
     const settings=await TalentSettings.findOne({key:'talent-search'}).select('-updatedBy -__v').lean();
     if(!settings)throw fail(503,'EXAM_UNAVAILABLE','Examination information is unavailable');
@@ -97,8 +108,7 @@ export function talentPublicRoutes(config,databaseReady){
     if(!settings.classes.includes(profile.className))throw fail(400,'CLASS_NOT_ELIGIBLE','Registration is not open for this class');
     const previous=await TalentRegistration.findOne({idempotencyKey}).select('+accessTokenHash +credentialCiphertext').populate('currentPaymentId');
     if(previous){if(previous.accessTokenHash!==tokenHash(token))throw fail(409,'REGISTRATION_CONFLICT','Registration session conflict');return res.json({data:{registration:publicTalentRecord(previous)}});}
-    const duplicate=await TalentRegistration.exists({examKey:'talent-search',fingerprint:fingerprint(profile)});
-    if(duplicate){await AuditLog.create({action:'talent-duplicate-attempt',resource:'talent-exam'});throw fail(409,'ALREADY_REGISTERED','A registration with these student details already exists. Use your saved registration link or contact the BKG CLASSES office');}
+    if(await resumeDuplicate(profile,res))return;
     const issued=await issueStudentCredentials(settingsConfig);
     const documents=Object.values(req.files||{}).some(files=>files.length)?await saveTalentFiles(req.files,settingsConfig,false):[],session=await mongoose.startSession();let result;
     try{
@@ -108,7 +118,7 @@ export function talentPublicRoutes(config,databaseReady){
         [result]=await TalentRegistration.create([{registrationId:reference,checkoutReference:reference,numberAfterPayment:true,studentId:student._id,amountPaise:settingsFee(settings),profile,fingerprint:fingerprint(profile),nameKey:normalizeName(profile.name),schoolKey:normalizeName(profile.schoolName),accessTokenHash:tokenHash(token),passwordHash:issued.passwordHash,credentialCiphertext:issued.credentialCiphertext,credentialsAfterPayment:true,idempotencyKey,documents,consentAt:new Date()}],{session});
         await AuditLog.create([{action:'talent-form-submitted',resource:'talent-exam',recordId:result.registrationId}],{session});
       });break;}catch(error){if(error.code===11000&&error.keyPattern?.registrationId&&numberAttempt<4)continue;throw error;}}
-    }catch(error){await removeTalentFiles(documents);if(error.code===11000&&error.keyPattern?.registrationId)throw fail(503,'REGISTRATION_RETRY','Registration could not be saved. Please try again');if(error.code===11000){const replay=await TalentRegistration.findOne({idempotencyKey}).select('+accessTokenHash +credentialCiphertext');if(replay?.accessTokenHash===tokenHash(token))return res.json({data:{registration:publicTalentRecord(replay)}});throw fail(409,'ALREADY_REGISTERED','A registration already exists for this student. Use your saved registration link or contact the BKG CLASSES office');}throw error;}
+    }catch(error){await removeTalentFiles(documents);if(error.code===11000&&error.keyPattern?.registrationId)throw fail(503,'REGISTRATION_RETRY','Registration could not be saved. Please try again');if(error.code===11000){const replay=await TalentRegistration.findOne({idempotencyKey}).select('+accessTokenHash +credentialCiphertext');if(replay?.accessTokenHash===tokenHash(token))return res.json({data:{registration:publicTalentRecord(replay)}});if(await resumeDuplicate(profile,res))return;throw fail(409,'ALREADY_REGISTERED','A registration already exists for this student. Use your saved registration link or contact the BKG CLASSES office');}throw error;}
     finally{await session.endSession();}
     res.status(201).json({data:{registration:publicTalentRecord(result)}});
   });
