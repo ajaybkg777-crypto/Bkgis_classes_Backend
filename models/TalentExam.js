@@ -8,7 +8,7 @@ export const TALENT_FEE=LEGACY_TALENT_FEE;
 export const TALENT_CLASSES=['4','5','6','7','8','9','10','11','12'];
 // Retain valid historical student records when eligibility changes.
 export const TALENT_RECORD_CLASSES=['1','2','3',...TALENT_CLASSES];
-export const TALENT_SUBJECTS=['Biology','Mathematics'];
+export const TALENT_SUBJECTS=['Biology','Mathematics','Commerce'];
 export const PAYMENT_STATUSES=['PAYMENT_PENDING','PAYMENT_SUCCESS','PAYMENT_FAILED','PAYMENT_REFUNDED'];
 export const profileFields={
   fatherName:{type:String,required:true,maxlength:180},motherName:{type:String,required:true,maxlength:180},

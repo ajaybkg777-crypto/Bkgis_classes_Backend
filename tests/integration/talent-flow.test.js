@@ -222,7 +222,8 @@ test('talent registration, secure gateway lifecycle, admin reports and notificat
     assert.equal((await TalentRegistration.findById(fresh._id)).paymentStatus,'PAYMENT_SUCCESS');
     const filtered=await admin.get('/api/v1/admin/talent/registrations?className=11&subject=Biology');assert.equal(filtered.status,200);assert.equal(filtered.body.data.total,1);assert.equal(filtered.body.data.items[0].profile.subject,'Biology');
     const papers=await admin.get('/api/v1/admin/talent/offline/students?className=11&subject=Biology');assert.equal(papers.status,200);assert.equal(papers.body.data.items.length,1);assert.equal(papers.body.data.items[0].registration.profile.subject,'Biology');
-    assert.equal((await admin.get('/api/v1/admin/talent/offline/students?subject=Commerce')).status,400);
+    assert.equal((await admin.get('/api/v1/admin/talent/offline/students?subject=Commerce')).status,200);
+    assert.equal((await admin.get('/api/v1/admin/talent/offline/students?subject=Arts')).status,400);
     payments.set(item.id,{...item,status:'refunded',amount_refunded:100});
     await syncTalentPayment(item.id,gateway,'reconcile',fresh._id);
     assert.equal((await TalentRegistration.findById(fresh._id)).paymentStatus,'PAYMENT_REFUNDED');

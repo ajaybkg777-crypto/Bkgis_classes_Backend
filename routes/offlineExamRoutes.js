@@ -18,7 +18,7 @@ async function confirmed(id,session){const reg=await TalentRegistration.findOne(
 async function offlineRows(query,maximum=2000){
   const filter={registrationStatus:'REGISTRATION_CONFIRMED',paymentStatus:'PAYMENT_SUCCESS'};
   if(query.className){if(!TALENT_RECORD_CLASSES.includes(query.className))throw fail(400,'INVALID_CLASS','Select a valid class');filter['profile.className']=query.className;}
-  if(query.subject){if(typeof query.subject!=='string'||!TALENT_SUBJECTS.includes(query.subject))throw fail(400,'INVALID_SUBJECT','Select Biology or Mathematics');filter['profile.subject']=query.subject;}
+  if(query.subject){if(typeof query.subject!=='string'||!TALENT_SUBJECTS.includes(query.subject))throw fail(400,'INVALID_SUBJECT','Select Biology, Mathematics or Commerce');filter['profile.subject']=query.subject;}
   if(query.centre&&!objectId(query.centre))throw fail(400,'INVALID_CENTRE','Select a valid centre');
   let cards=[];if(query.centre){cards=await AdmitCard.find({centre:query.centre}).select('registration').lean();filter._id={$in:cards.map(c=>c.registration)};}
   const regs=await TalentRegistration.find(serverFilter(filter)).sort({'profile.className':1,'profile.name':1}).limit(maximum+1).lean();
@@ -70,7 +70,7 @@ export function offlineExamRoutes(config){
       if(req.body.publish&&(!settings?.examDate||!settings.reportingTime||settings.reportingTime>settings.examDate||!settings.instructions?.trim()))throw fail(409,'SCHEDULE_INCOMPLETE','Set examination date, reporting time and instructions before releasing admit cards');
       const filter={registrationStatus:'REGISTRATION_CONFIRMED',paymentStatus:'PAYMENT_SUCCESS'};
       if(req.body.className){if(!TALENT_RECORD_CLASSES.includes(req.body.className))throw fail(400,'INVALID_CLASS','Choose a valid class');filter['profile.className']=req.body.className;}
-      if(req.body.subject){if(!TALENT_SUBJECTS.includes(req.body.subject))throw fail(400,'INVALID_SUBJECT','Choose Biology or Mathematics');filter['profile.subject']=req.body.subject;}
+      if(req.body.subject){if(!TALENT_SUBJECTS.includes(req.body.subject))throw fail(400,'INVALID_SUBJECT','Choose Biology, Mathematics or Commerce');filter['profile.subject']=req.body.subject;}
       const regs=await TalentRegistration.find(filter).sort({registrationSequence:1,createdAt:1}).session(session);
       let created=0,released=0,preserved=0;
       for(const reg of regs){

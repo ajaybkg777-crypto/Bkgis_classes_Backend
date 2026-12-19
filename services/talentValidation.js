@@ -23,8 +23,8 @@ export function validateProfile(body,{requireFamilyDetails=false,allowLegacyClas
   if(out.pinCode&&!/^[1-9]\d{5}$/.test(out.pinCode))errors.pinCode='Enter a valid 6-digit PIN code';
   if(out.className&&!(allowLegacyClass?TALENT_RECORD_CLASSES:TALENT_CLASSES).includes(out.className))errors.className='Select a class from 4 to 12';
   if(out.gender&&!['Male','Female','Other'].includes(out.gender))errors.gender='Select a valid gender';
-  if(out.subject&&!TALENT_SUBJECTS.includes(out.subject))errors.subject='Select Biology or Mathematics';
-  if(['11','12'].includes(out.className)&&!out.subject)errors.subject='Select Biology or Mathematics for Class 11 or 12';
+  if(out.subject&&!TALENT_SUBJECTS.includes(out.subject))errors.subject='Select Biology, Mathematics or Commerce';
+  if(['11','12'].includes(out.className)&&!out.subject)errors.subject='Select Biology, Mathematics or Commerce for Class 11 or 12';
   if(!['11','12'].includes(out.className))out.subject='';
   if(out.dateOfBirth){const d=new Date(out.dateOfBirth+'T00:00:00.000Z'),today=new Date().toISOString().slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(out.dateOfBirth)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==out.dateOfBirth||out.dateOfBirth<'1900-01-01'||out.dateOfBirth>=today)errors.dateOfBirth='Enter a valid past date of birth';}
   if(Object.keys(errors).length)throw Object.assign(fail(400,'INVALID_PROFILE','Please correct the highlighted student details'),{fields:errors});

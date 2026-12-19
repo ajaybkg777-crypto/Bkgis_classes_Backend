@@ -187,7 +187,7 @@ export function talentFilter(query){
   for(const key of ['q','className','subject','school','district','paymentStatus','registrationStatus','paymentFrom','paymentTo','from','to','ids'])if(query[key]!==undefined&&typeof query[key]!=='string')throw fail(400,'INVALID_FILTER','Invalid filter');
   if(query.q){if(query.q.length>180)throw fail(400,'INVALID_FILTER','Search is too long');const regex=query.q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');filter.$or=[{'profile.name':{$regex:regex,$options:'i'}},{registrationId:{$regex:regex,$options:'i'}},{'profile.mobile':{$regex:regex}},{'profile.parentMobile':{$regex:regex}}];}
   if(query.className){if(!TALENT_RECORD_CLASSES.includes(query.className))throw fail(400,'INVALID_FILTER','Invalid class');filter['profile.className']=query.className;}
-  if(query.subject){if(!TALENT_SUBJECTS.includes(query.subject))throw fail(400,'INVALID_FILTER','Select Biology or Mathematics');filter['profile.subject']=query.subject;}
+  if(query.subject){if(!TALENT_SUBJECTS.includes(query.subject))throw fail(400,'INVALID_FILTER','Select Biology, Mathematics or Commerce');filter['profile.subject']=query.subject;}
   if(query.school){if(query.school.length>250)throw fail(400,'INVALID_FILTER','Invalid school');filter.schoolKey=normalizeName(query.school);}
   if(query.district){if(query.district.length>100)throw fail(400,'INVALID_FILTER','Invalid district');filter['profile.district']={$regex:'^'+query.district.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$',$options:'i'};}
   if(query.paymentStatus){if(!PAYMENT_STATUSES.includes(query.paymentStatus))throw fail(400,'INVALID_FILTER','Invalid payment status');filter.paymentStatus=query.paymentStatus;}

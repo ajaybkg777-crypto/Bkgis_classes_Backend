@@ -67,13 +67,13 @@ test('new registrations and eligible class settings accept only Classes 4 to 12'
 });
 test('Classes 11 and 12 require an allowed subject; lower classes cannot retain a stale subject',()=>{
  for(const className of ['11','12']){
-  for(const subject of ['Biology','Mathematics'])assert.equal(validateProfile({...profile,className,subject}).subject,subject);
-  for(const subject of [undefined,'','Commerce',{$ne:''}])assert.throws(()=>validateProfile({...profile,className,subject}),e=>e.status===400&&!!e.fields.subject);
+  for(const subject of ['Biology','Mathematics','Commerce'])assert.equal(validateProfile({...profile,className,subject}).subject,subject);
+  for(const subject of [undefined,'','Arts',{$ne:''}])assert.throws(()=>validateProfile({...profile,className,subject}),e=>e.status===400&&!!e.fields.subject);
  }
  assert.equal(validateProfile({...profile,className:'10',subject:'Biology'}).subject,'');
  assert.equal(validateProfile(profile).subject,'');
- assert.equal(talentFilter({subject:'Mathematics'})['profile.subject'],'Mathematics');
- for(const subject of ['Commerce',{$ne:''}])assert.throws(()=>talentFilter({subject}),{status:400});
+ for(const subject of ['Biology','Mathematics','Commerce'])assert.equal(talentFilter({subject})['profile.subject'],subject);
+ for(const subject of ['Arts',{$ne:''}])assert.throws(()=>talentFilter({subject}),{status:400});
 });
 
 test('new registration needs one parent contact and one email only',()=>{const body={...profile};for(const key of ['parentMobile','motherMobile','fatherEmail','motherEmail'])delete body[key];const valid=validateProfile(body,{requireFamilyDetails:true});assert.equal(valid.parentMobile,body.fatherMobile);assert.equal(valid.email,body.email);assert.equal(valid.motherMobile,undefined);assert.throws(()=>validateProfile({...body,fatherMobile:''},{requireFamilyDetails:true}),{status:400});});
