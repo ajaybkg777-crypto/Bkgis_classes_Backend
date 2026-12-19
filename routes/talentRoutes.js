@@ -22,6 +22,7 @@ import { serverFilter } from '../utils/serverFilter.js';
 import { initializeOfflineExam } from '../models/OfflineExam.js';
 import { offlineExamRoutes } from './offlineExamRoutes.js';
 import { studentAdmitCard } from '../services/offlineExam.js';
+import { queuePaymentRecovery,consumePaymentRecovery,recoveryNotice } from '../services/talentRecovery.js';
 import bcrypt from 'bcrypt';
 import { emailReady,emailProvider,verifyTalentEmail } from '../services/talentEmail.js';
 import { issueStudentCredentials,credentialResponse,verifyStudentPassword,createStudentSession,readStudentSession,createPasswordSetup } from '../services/talentCredentials.js';
@@ -60,6 +61,12 @@ export function talentPublicRoutes(config,databaseReady){
     const settings=await TalentSettings.findOne({key:'talent-search'}).select('-updatedBy -__v').lean();
     if(!settings)throw fail(503,'EXAM_UNAVAILABLE','Examination information is unavailable');
     res.json({data:{settings:{...settings,_id:undefined,feePaise:settingsFee(settings),currency:'INR'},acceptingRegistrations:canRegister(settings,settingsConfig),paymentConfigured:gatewayReady(settingsConfig),checkoutFlow:'payment-first',subjectOptions:TALENT_SUBJECTS,subjectRequiredForClasses:['11','12'],registrationNumberFormat:'BKG-000001'}});
+  });
+  router.post('/registration-recovery',requireOrigin(config.origins),limit(5),async(req,res)=>{
+    await queuePaymentRecovery(req.body,settingsConfig);res.status(202).json({data:{message:recoveryNotice}});
+  });
+  router.post('/registration-recovery/verify',requireOrigin(config.origins),limit(10),async(req,res)=>{
+    res.json({data:await consumePaymentRecovery(req.body)});
   });
   router.post('/login',requireOrigin(config.origins),limit(10),async(req,res)=>{
     const {registrationId,password}=req.body||{};

@@ -58,6 +58,7 @@ const registrationSchema=new Schema({
   credentialsAfterPayment:{type:Boolean,default:false},
   checkoutCredentialCiphertext:{type:String,select:false},checkoutCredentialsExpiresAt:{type:Date,select:false,index:true},
   passwordSetupHash:{type:String,select:false},passwordSetupCiphertext:{type:String,select:false},passwordSetupExpiresAt:{type:Date,select:false},
+  paymentRecoveryHash:{type:String,select:false,index:{unique:true,sparse:true}},paymentRecoveryExpiresAt:{type:Date,select:false},paymentRecoveryRequestedAt:{type:Date,select:false},
   registrationStatus:{type:String,enum:['FORM_SUBMITTED','REGISTRATION_CONFIRMED'],default:'FORM_SUBMITTED',index:true},
   paymentStatus:{type:String,enum:PAYMENT_STATUSES,default:'PAYMENT_PENDING',index:true},
   amountPaise:{type:Number,min:100,max:MAX_TALENT_FEE,validate:Number.isSafeInteger,default:LEGACY_TALENT_FEE},currency:{type:String,enum:['INR'],default:'INR'},
@@ -87,7 +88,8 @@ const eventSchema=new Schema({eventId:{type:String,required:true,unique:true},ev
 export const TalentWebhookEvent=mongoose.model('TalentWebhookEvent',eventSchema);
 export const TalentDelivery=mongoose.model('TalentDelivery',new Schema({
   key:{type:String,required:true,unique:true},registrationId:{type:oid,ref:'TalentRegistration',required:true,index:true},channel:{type:String,enum:['email','sms'],required:true},
-  purpose:{type:String,enum:['confirmation','credentials','password_changed'],default:'confirmation'},
+  purpose:{type:String,enum:['confirmation','credentials','password_changed','payment_resume'],default:'confirmation'},
+  recoveryTokenCiphertext:{type:String,select:false},recoveryExpiresAt:{type:Date,select:false},
   status:{type:String,enum:['pending','sending','provider_accepted','not_configured','failed','unknown'],default:'pending'},
   providerId:String,attempts:{type:Number,default:0},leaseUntil:Date,lastErrorCode:String,acceptedAt:Date,
 },{...options,collection:'talent_notification_deliveries'}));
