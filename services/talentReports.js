@@ -38,9 +38,9 @@ export async function talentWorkbook(registrations,generatedAt=new Date()){
     ['Daily Registration Report',reg=>localDate(reg.createdAt).toISOString().slice(0,10)],
     ['Monthly Registration Report',reg=>localDate(reg.createdAt).toISOString().slice(0,7)],
   ]){
-    const groups=new Map();for(const reg of registrations){const label=key(reg),entry=groups.get(label)||{count:0,paid:0,net:0};entry.count++;entry.paid+=reg.paymentStatus==='PAYMENT_SUCCESS'?1:0;entry.net+=(reg.netPaise||0)/100;groups.set(label,entry);}
+    const groups=new Map();for(const reg of registrations){const label=key(reg),groupKey=name.startsWith('School')?String(reg.schoolId||label):label,entry=groups.get(groupKey)||{label,count:0,paid:0,net:0};entry.count++;entry.paid+=reg.paymentStatus==='PAYMENT_SUCCESS'?1:0;entry.net+=(reg.netPaise||0)/100;groups.set(groupKey,entry);}
     const sheet=makeSheet(workbook,name,[name.startsWith('School')?'School':'Period (IST)','Registrations','Paid students','Net revenue (INR)']);sheet.getColumn(2).width=48;
-    [...groups].sort(([a],[b])=>a.localeCompare(b)).forEach(([label,entry],index)=>{[label,entry.count,entry.paid,entry.net].forEach((value,col)=>{sheet.getCell(index+7,col+2).value=value;});});styleData(sheet,7,groups.size+6,5);sheet.getColumn(5).numFmt='"₹" #,##0.00';
+    [...groups].sort(([a],[b])=>a.localeCompare(b)).forEach(([label,entry],index)=>{[entry.label,entry.count,entry.paid,entry.net].forEach((value,col)=>{sheet.getCell(index+7,col+2).value=value;});});styleData(sheet,7,groups.size+6,5);sheet.getColumn(5).numFmt='"₹" #,##0.00';
   }
   for(const sheet of workbook.worksheets.slice(0,4)){
     sheet.getCell(6,24).value='Registration Time (IST)';sheet.getCell(6,24).style={...sheet.getCell(6,14).style};sheet.getColumn(24).width=24;

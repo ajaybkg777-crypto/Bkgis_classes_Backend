@@ -1,3 +1,5 @@
+import {serverFilter} from '../utils/serverFilter.js';
+import {School} from './School.js';
 import { registrationIdPattern } from '../services/talentIdentifiers.js';
 import mongoose from 'mongoose';
 import { LEGACY_TALENT_FEE,DEFAULT_TALENT_FEE,MAX_TALENT_FEE } from '../config/talentFee.js';
@@ -50,6 +52,7 @@ const registrationSchema=new Schema({
   checkoutReference:{type:String,index:{unique:true,sparse:true}},
   numberAfterPayment:{type:Boolean,default:false},
   registrationSequence:{type:Number,min:1,validate:Number.isSafeInteger,index:{unique:true,sparse:true}},
+  schoolId:{type:oid,ref:'School',index:true},originalSchoolName:{type:String,maxlength:250},
   studentId:{type:oid,ref:'Student',required:true},
   profile:{name:{type:String,required:true,maxlength:180},mobile:{type:String,required:true,maxlength:10},email:{type:String,required:true,maxlength:254},...profileFields},
   fingerprint:{type:String,required:true},nameKey:{type:String,required:true},schoolKey:{type:String,required:true},
@@ -70,6 +73,15 @@ const registrationSchema=new Schema({
 },{...options,collection:'registrations'});
 registrationSchema.index({examKey:1,fingerprint:1},{unique:true});
 registrationSchema.index({'profile.className':1,createdAt:-1});registrationSchema.index({'profile.district':1,createdAt:-1});registrationSchema.index({schoolKey:1});
+// Canonical display names flow through existing exports, receipts and admin tables.
+async function canonicalSchools(rows){
+  const list=(Array.isArray(rows)?rows:[rows]).filter(r=>r?.profile),ids=[...new Set(list.map(r=>r.schoolId?.toString()).filter(Boolean))];
+  if(!ids.length)return;
+  const schools=await School.find(serverFilter({_id:{$in:ids}})).session(this.getOptions().session||null).lean(),names=new Map(schools.map(s=>[String(s._id),s.name]));
+  for(const row of list)if(names.has(String(row.schoolId))&&row.profile){row.profile.schoolName=names.get(String(row.schoolId));}
+}
+registrationSchema.post('find',canonicalSchools);
+registrationSchema.post('findOne',canonicalSchools);
 export const TalentRegistration=mongoose.model('TalentRegistration',registrationSchema);
 export const TalentRegistrationCounter=mongoose.model('TalentRegistrationCounter',new Schema({
   _id:{type:String},value:{type:Number,required:true,min:0,validate:Number.isSafeInteger},

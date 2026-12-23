@@ -12,3 +12,7 @@ uploads/
 output/
 *.pem
 *.key
+
+backups/
+*.bson.gz
+*.archive.gz

@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
+import request from 'supertest';
+import bcrypt from 'bcrypt';
+import {randomBytes} from 'node:crypto';
+import {createApp} from '../../app.js';
+import {School} from '../../models/School.js';
+import {AdminUser} from '../../models/AdminUser.js';
+import {dropTalentTestDatabase} from '../../utils/dropTalentTestDatabase.js';
+import {resolveSchool} from '../../services/schools.js';
+test('school merge, stale previews, undo and exact payment preservation',{timeout:30000},async t=>{
+ const dbName='bkg_talent_test_'+randomBytes(8).toString('hex');
+ await mongoose.connect(process.env.TEST_MONGODB_URI||'mongodb://127.0.0.1:27017',{dbName,serverSelectionTimeoutMS:3000});
+ t.after(async()=>{await dropTalentTestDatabase(mongoose.connection,dbName);await mongoose.disconnect();});
+ const hello=await mongoose.connection.db.admin().command({hello:1});if(!hello.setName){t.skip('School transactions require a MongoDB replica set; local MongoDB is standalone');return;}
+ mongoose.set('sanitizeFilter',true);await School.createIndexes();
+ const origin='http://127.0.0.1:5174',password='integration-school-only-password';
+ await AdminUser.create({name:'School admin',email:'schools@example.test',role:'admin',active:true,passwordHash:await bcrypt.hash(password,4)});
+ const app=createApp({nodeEnv:'test',origins:[origin],jwtSecret:randomBytes(48).toString('hex')}),client=request.agent(app);
+ const login=await client.post('/api/v1/auth/login').set('Origin',origin).send({email:'schools@example.test',password});assert.equal(login.status,200,JSON.stringify(login.body));
+ const write=(path,body)=>client.post('/api/v1/admin/schools/'+path).set('Origin',origin).set('X-CSRF-Token',login.body.data.csrfToken).send(body);
+ assert.equal((await request(app).post('/api/v1/admin/schools/merge').send({})).status,401);
+ const schools=await School.create([{name:'School Alpha',branch:'madhyapradesh:khargone:khargone',keys:['schoolalpha'],identity:'alpha'},{name:'Schol Alpha',branch:'madhyapradesh:khargone:khargone',keys:['scholalpha'],identity:'variant'}]);
+ const registrations=mongoose.connection.collection('registrations'),payments=mongoose.connection.collection('payments');
+ const rows=schools.map((s,i)=>({_id:new mongoose.Types.ObjectId(),idempotencyKey:'school-test-'+i,fingerprint:'test-'+i,examKey:'talent-search',registrationId:'BKG-00000'+(i+1),schoolId:s._id,schoolKey:s.keys[0],originalSchoolName:s.name,profile:{name:'Test '+i,schoolName:s.name},paymentStatus:'PAYMENT_SUCCESS',amountPaise:10000}));
+ await registrations.insertMany(rows);await payments.insertOne({registrationId:rows[0]._id,amountPaise:10000,status:'captured',refundAmountPaise:0});
+ const ledger=JSON.stringify(await payments.find().toArray());
+ const ids=schools.map(s=>String(s._id));let preview=await write('preview',{ids});assert.equal(preview.status,200,JSON.stringify(preview.body));
+ const body={ids,target:ids[0],revisions:preview.body.data.revisions,confirmBranch:true};
+ const merge=await write('merge',body);assert.equal(merge.status,200,JSON.stringify(merge.body));
+ assert.equal(await registrations.countDocuments({schoolId:schools[0]._id}),2);assert.equal(await registrations.countDocuments(),2);assert.equal(JSON.stringify(await payments.find().toArray()),ledger);
+ assert.equal((await write('merge',body)).status,409);
+ assert.equal((await client.patch('/api/v1/admin/schools/'+ids[0]).set('Origin',origin).send({name:'X',aliases:[],revision:1})).status,403);
+ const undo=await write('history/'+merge.body.data._id+'/undo',{});assert.equal(undo.status,200,JSON.stringify(undo.body));
+ assert.equal(await registrations.countDocuments({schoolId:schools[1]._id}),1);assert.equal((await write('merge',body)).status,409);assert.equal((await write('history/'+merge.body.data._id+'/undo',{})).status,409);assert.equal(JSON.stringify(await payments.find().toArray()),ledger);
+ assert.deepEqual((await registrations.find().toArray()).map(r=>r.originalSchoolName),rows.map(r=>r.originalSchoolName));
+ const master=await School.findById(ids[0]).lean();
+ const edit=await client.patch('/api/v1/admin/schools/'+ids[0]).set('Origin',origin).set('X-CSRF-Token',login.body.data.csrfToken).send({name:'School Alpha Standard',aliases:['School Alpha','Alpha Academy'],revision:master.revision});assert.equal(edit.status,200,JSON.stringify(edit.body));
+ const listing=await client.get('/api/v1/admin/schools?status=verified');assert.equal(listing.status,200);assert.equal(listing.body.data.items.length,1);
+ const canonical=await client.get('/api/v1/public/schools?q=alphaacademy');assert.equal(canonical.status,200);assert.equal(canonical.body.data.items[0].name,'School Alpha Standard');
+ const manager=await AdminUser.create({name:'Exam manager',email:'manager@example.test',role:'examination_manager',active:true,passwordHash:await bcrypt.hash(password,4)});
+ const restricted=request.agent(app);await restricted.post('/api/v1/auth/login').set('Origin',origin).send({email:manager.email,password});assert.equal((await restricted.get('/api/v1/admin/schools')).status,403);
+ const session=await mongoose.startSession();try{await session.withTransaction(async()=>{const s=await resolveSchool({schoolName:' SCHOOL ALPHA! ',state:'MP',district:'Khargone',city:'Khargone'},session);assert.equal(String(s._id),ids[0]);});}finally{await session.endSession();}
+});

@@ -1,3 +1,4 @@
+import {schoolAdminRoutes,schoolPublicRoutes} from './routes/schoolRoutes.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -35,6 +36,8 @@ export function createApp(config = {}) {
   app.use('/api/v1/auth', authRoutes(config));
   app.use('/api/v1/public', publicCourseRoutes(ready), cmsPublicRoutes(ready));
   app.use('/api/v1/public/talent',talentPublicRoutes(config,ready));
+  app.use('/api/v1/public/schools',schoolPublicRoutes(ready));
+  app.use('/api/v1/admin/schools',schoolAdminRoutes(config));
   app.use('/api/v1/admin/talent',talentAdminRoutes(config));
   app.use('/api/v1/admin/courses', adminCourseRoutes(config));
   app.use('/api/v1/admin/cms', cmsAdminRoutes(config));

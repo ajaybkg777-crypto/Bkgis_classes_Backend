@@ -1,3 +1,5 @@
+import {schoolFields,schoolKey as masterSchoolKey} from '../services/schools.js';
+import {School,SchoolChange} from '../models/School.js';
 import {exportFields,selectedFields,customExcel,customPdf} from '../services/talentCustomExport.js';
 import {initializeRegistrationNumbers} from '../services/talentRegistrationNumbers.js';
 import { validRegistrationId,createRegistrationId } from '../services/talentIdentifiers.js';
@@ -33,7 +35,7 @@ const upload=multer({storage:multer.memoryStorage(),limits:{files:2,fileSize:5*1
 export const talentReady=config=>gatewayReady(config)&&/^[a-f0-9]{64}$/i.test(config.fileKey||'');
 export async function initializeTalent(){
   await initializeOfflineExam();
-  for(const Model of [TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery,TalentRegistrationCounter])await Model.createIndexes();
+  for(const Model of [School,SchoolChange,TalentSettings,TalentRegistration,TalentPayment,TalentWebhookEvent,TalentDelivery,TalentRegistrationCounter])await Model.createIndexes();
   await initializeRegistrationNumbers();
   await TalentSettings.updateOne({key:'talent-search'},{$setOnInsert:{key:'talent-search'}},{upsert:true});
   await TalentSettings.updateOne(serverFilter({key:'talent-search',paymentHold:{$exists:false}}),{$set:{paymentHold:true}});
@@ -46,7 +48,7 @@ export function canRegister(settings,config,now=new Date()){
 export const canPay=(settings,config)=>settings?.paymentHold===false&&talentReady(config);
 export function publicTalentRecord(reg){
   const row=reg.toObject?reg.toObject():reg;
-  return {registrationId:row.registrationId,numberAfterPayment:!!row.numberAfterPayment,registrationSequence:row.registrationSequence,profile:row.profile,registrationStatus:row.registrationStatus,paymentStatus:row.paymentStatus,amountPaise:registrationFee(row),currency:row.currency,createdAt:row.createdAt,confirmedAt:row.confirmedAt,refundAmountPaise:row.refundAmountPaise,revision:row.revision,requiresReview:row.requiresReview,passwordChanged:(row.credentialVersion||1)>1,
+  return {schoolId:row.schoolId,originalSchoolName:row.originalSchoolName,registrationId:row.registrationId,numberAfterPayment:!!row.numberAfterPayment,registrationSequence:row.registrationSequence,profile:row.profile,registrationStatus:row.registrationStatus,paymentStatus:row.paymentStatus,amountPaise:registrationFee(row),currency:row.currency,createdAt:row.createdAt,confirmedAt:row.confirmedAt,refundAmountPaise:row.refundAmountPaise,revision:row.revision,requiresReview:row.requiresReview,passwordChanged:(row.credentialVersion||1)>1,
     payment:row.currentPaymentId&&typeof row.currentPaymentId==='object'&&row.currentPaymentId.gatewayPaymentId?{transactionId:row.currentPaymentId.gatewayPaymentId,method:row.currentPaymentId.method,status:row.currentPaymentId.status,verifiedAt:row.currentPaymentId.paidAt||row.currentPaymentId.verifiedAt}:null,
     documents:row.documents.map(({id,type,mime,name,size})=>({id,type,mime,name,size})),orderState:row.orderState};
 }
@@ -104,6 +106,7 @@ export function talentPublicRoutes(config,databaseReady){
     if(!validToken(token)||!/^[-a-zA-Z0-9]{20,80}$/.test(idempotencyKey||''))throw fail(400,'INVALID_REQUEST','Invalid registration session. Reload the form and try again');
     if(Object.keys(req.body).some(k=>!['details','consent'].includes(k))||req.body.consent!=='true')throw fail(400,'CONSENT_REQUIRED','Confirm that the details are correct and you have guardian permission');
     let details;try{details=JSON.parse(req.body.details);}catch{throw fail(400,'INVALID_PROFILE','Invalid student details');}
+    const selectedSchoolId=details?.schoolId;if(details&&typeof details==='object'){details={...details};delete details.schoolId;}
     const profile=validateProfile(details,{requireFamilyDetails:true});
     if(!settings.classes.includes(profile.className))throw fail(400,'CLASS_NOT_ELIGIBLE','Registration is not open for this class');
     const previous=await TalentRegistration.findOne({idempotencyKey}).select('+accessTokenHash +credentialCiphertext').populate('currentPaymentId');
@@ -115,9 +118,9 @@ export function talentPublicRoutes(config,databaseReady){
       for(let numberAttempt=0;numberAttempt<5;numberAttempt++){try{await session.withTransaction(async()=>{
         const reference=config.registrationIdFactory?config.registrationIdFactory():createRegistrationId();
         const [student]=await Student.create([{name:profile.name,email:profile.email,mobile:profile.mobile,source:'talent',status:'inactive'}],{session});
-        [result]=await TalentRegistration.create([{registrationId:reference,checkoutReference:reference,numberAfterPayment:true,studentId:student._id,amountPaise:settingsFee(settings),profile,fingerprint:fingerprint(profile),nameKey:normalizeName(profile.name),schoolKey:normalizeName(profile.schoolName),accessTokenHash:tokenHash(token),passwordHash:issued.passwordHash,credentialCiphertext:issued.credentialCiphertext,credentialsAfterPayment:true,idempotencyKey,documents,consentAt:new Date()}],{session});
+        [result]=await TalentRegistration.create([{registrationId:reference,checkoutReference:reference,numberAfterPayment:true,studentId:student._id,amountPaise:settingsFee(settings),...await schoolFields(profile,session,selectedSchoolId),profile,fingerprint:fingerprint(profile),nameKey:normalizeName(profile.name),schoolKey:normalizeName(profile.schoolName),accessTokenHash:tokenHash(token),passwordHash:issued.passwordHash,credentialCiphertext:issued.credentialCiphertext,credentialsAfterPayment:true,idempotencyKey,documents,consentAt:new Date()}],{session});
         await AuditLog.create([{action:'talent-form-submitted',resource:'talent-exam',recordId:result.registrationId}],{session});
-      });break;}catch(error){if(error.code===11000&&error.keyPattern?.registrationId&&numberAttempt<4)continue;throw error;}}
+      });break;}catch(error){if(error.code===11000&&(error.keyPattern?.registrationId||error.keyPattern?.identity||error.keyPattern?.branch)&&numberAttempt<4)continue;throw error;}}
     }catch(error){await removeTalentFiles(documents);if(error.code===11000&&error.keyPattern?.registrationId)throw fail(503,'REGISTRATION_RETRY','Registration could not be saved. Please try again');if(error.code===11000){const replay=await TalentRegistration.findOne({idempotencyKey}).select('+accessTokenHash +credentialCiphertext');if(replay?.accessTokenHash===tokenHash(token))return res.json({data:{registration:publicTalentRecord(replay)}});if(await resumeDuplicate(profile,res))return;throw fail(409,'ALREADY_REGISTERED','A registration already exists for this student. Use your saved registration link or contact the BKG CLASSES office');}throw error;}
     finally{await session.endSession();}
     res.status(201).json({data:{registration:publicTalentRecord(result)}});
@@ -182,13 +185,14 @@ export function talentPublicRoutes(config,databaseReady){
   return router;
 }
 export function talentWebhookRoute(config){return [express.raw({type:'application/json',limit:'256kb'}),async(req,res)=>{if(!Buffer.isBuffer(req.body))throw fail(400,'INVALID_WEBHOOK','Expected JSON payload');await handleTalentWebhook(req.body,req.get('X-Razorpay-Signature'),req.get('X-Razorpay-Event-Id'),config.talent||{},config.talentGateway||razorpayGateway(config.talent||{}));res.json({received:true});}];}
-export function talentFilter(query){
+export function talentFilter(query,schoolIds){
   const filter={};
-  for(const key of ['q','className','subject','school','district','paymentStatus','registrationStatus','paymentFrom','paymentTo','from','to','ids'])if(query[key]!==undefined&&typeof query[key]!=='string')throw fail(400,'INVALID_FILTER','Invalid filter');
+  for(const key of ['q','className','subject','schoolId','school','district','paymentStatus','registrationStatus','paymentFrom','paymentTo','from','to','ids'])if(query[key]!==undefined&&typeof query[key]!=='string')throw fail(400,'INVALID_FILTER','Invalid filter');
   if(query.q){if(query.q.length>180)throw fail(400,'INVALID_FILTER','Search is too long');const regex=query.q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');filter.$or=[{'profile.name':{$regex:regex,$options:'i'}},{registrationId:{$regex:regex,$options:'i'}},{'profile.mobile':{$regex:regex}},{'profile.parentMobile':{$regex:regex}}];}
   if(query.className){if(!TALENT_RECORD_CLASSES.includes(query.className))throw fail(400,'INVALID_FILTER','Invalid class');filter['profile.className']=query.className;}
   if(query.subject){if(!TALENT_SUBJECTS.includes(query.subject))throw fail(400,'INVALID_FILTER','Select Biology, Mathematics or Commerce');filter['profile.subject']=query.subject;}
-  if(query.school){if(query.school.length>250)throw fail(400,'INVALID_FILTER','Invalid school');filter.schoolKey=normalizeName(query.school);}
+  if(query.schoolId){if(!/^[a-f0-9]{24}$/.test(query.schoolId))throw fail(400,'INVALID_FILTER','Invalid school ID');filter.schoolId=new mongoose.Types.ObjectId(query.schoolId);}
+  if(query.school&&!query.schoolId){if(query.school.length>250)throw fail(400,'INVALID_FILTER','Invalid school');filter.schoolKey=normalizeName(query.school);if(schoolIds?.length){delete filter.schoolKey;filter.schoolId={$in:schoolIds};}}
   if(query.district){if(query.district.length>100)throw fail(400,'INVALID_FILTER','Invalid district');filter['profile.district']={$regex:'^'+query.district.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$',$options:'i'};}
   if(query.paymentStatus){if(!PAYMENT_STATUSES.includes(query.paymentStatus))throw fail(400,'INVALID_FILTER','Invalid payment status');filter.paymentStatus=query.paymentStatus;}
   if(query.registrationStatus){if(!['FORM_SUBMITTED','REGISTRATION_CONFIRMED'].includes(query.registrationStatus))throw fail(400,'INVALID_FILTER','Invalid registration status');filter.registrationStatus=query.registrationStatus;}
@@ -211,13 +215,21 @@ async function reportRows(filter){
 export function talentAdminRoutes(config){
   const router=Router(),gateway=config.talentGateway||razorpayGateway(config.talent||{});
   router.use(requireAuth(config),(req,_res,next)=>['super_admin','admin','examination_manager'].includes(req.auth.user.role)?next():next(fail(403,'FORBIDDEN','Talent exam access is not assigned to your role')));
+  router.use(async(req,_res,next)=>{
+    if(typeof req.query.school==='string'&&req.query.school.length<=250){
+      const matches=await School.find({keys:masterSchoolKey(req.query.school)}).select('_id mergedInto').lean();
+      const roots=[];for(let school of matches){while(school.mergedInto){const parent=await School.findById(school.mergedInto).select('_id mergedInto').lean();if(!parent)break;school=parent;}roots.push(String(school._id));}
+      req.schoolIds=[...new Set(roots)].map(v=>new mongoose.Types.ObjectId(v));
+    }
+    next();
+  });
   router.use('/offline',offlineExamRoutes(config));
   router.get('/settings',async(_req,res)=>{const settings=await TalentSettings.findOne({key:'talent-search'}).lean();res.json({data:{settings,configuration:{paymentConfigured:gatewayReady(config.talent||{}),webhookConfigured:!!config.talent?.webhookSecret,storageConfigured:/^[a-f0-9]{64}$/i.test(config.talent?.fileKey||''),mode:config.talent?.keyId?.startsWith('rzp_live_')?'live':'test',emailProvider:emailProvider(config.talent||{}),emailConfigured:emailReady(config.talent||{}),smsConfigured:!!(config.talent?.twilioSid&&config.talent?.twilioToken&&config.talent?.twilioFrom)},feePaise:settingsFee(settings)}});});
   router.get('/dashboard',async(_req,res)=>{
     const [totals,classes,schools,ledger,failedTransactions,pendingTransactions,duplicates]=await Promise.all([
       TalentRegistration.aggregate([{$group:{_id:null,total:{$sum:1},successful:{$sum:{$cond:[{$eq:['$registrationStatus','REGISTRATION_CONFIRMED']},1,0]}},pending:{$sum:{$cond:[{$eq:['$paymentStatus','PAYMENT_PENDING']},1,0]}},failed:{$sum:{$cond:[{$eq:['$paymentStatus','PAYMENT_FAILED']},1,0]}},refunded:{$sum:{$cond:[{$eq:['$paymentStatus','PAYMENT_REFUNDED']},1,0]}}}}]),
       TalentRegistration.aggregate([{$group:{_id:'$profile.className',registrations:{$sum:1}}},{$sort:{_id:1}}]),
-      TalentRegistration.aggregate([{$group:{_id:'$schoolKey',label:{$first:'$profile.schoolName'},registrations:{$sum:1}}},{$sort:{registrations:-1}},{$limit:15}]),
+      TalentRegistration.aggregate([{$group:{_id:{$ifNull:['$schoolId','$schoolKey']},label:{$first:'$profile.schoolName'},registrations:{$sum:1}}},{$lookup:{from:'schools',localField:'_id',foreignField:'_id',as:'master'}},{$set:{label:{$ifNull:[{$arrayElemAt:['$master.name',0]},'$label']}}},{$sort:{registrations:-1}},{$limit:15}]),
       TalentPayment.aggregate([{$match:{kind:'talent',status:{$in:['captured','refunded']}}},{$group:{_id:null,gross:{$sum:'$amountPaise'},refund:{$sum:'$refundAmountPaise'},successfulPayments:{$sum:{$cond:[{$eq:['$status','captured']},1,0]}}}}]),
       TalentPayment.countDocuments({kind:'talent',status:'failed'}),TalentPayment.countDocuments(serverFilter({kind:'talent',status:{$in:['created','authorized']}})),TalentRegistration.countDocuments({requiresReview:true}),
     ]);
@@ -227,17 +239,17 @@ export function talentAdminRoutes(config){
   });
   router.get('/registrations',async(req,res)=>{
     const page=Number(req.query.page||1);if(!Number.isSafeInteger(page)||page<1||page>100000)throw fail(400,'INVALID_PAGE','Invalid page');
-    const filter=serverFilter(talentFilter(req.query));const [rows,total]=await Promise.all([TalentRegistration.find(filter).sort({createdAt:-1,_id:-1}).skip((page-1)*20).limit(20).populate('currentPaymentId').lean(),TalentRegistration.countDocuments(filter)]);
+    const filter=serverFilter(talentFilter(req.query,req.schoolIds));const [rows,total]=await Promise.all([TalentRegistration.find(filter).sort({createdAt:-1,_id:-1}).skip((page-1)*20).limit(20).populate('currentPaymentId').lean(),TalentRegistration.countDocuments(filter)]);
     res.json({data:{items:rows.map(publicTalentRecord),total,page,pageSize:20}});
   });
   router.get('/payments',async(req,res)=>{
     const page=Number(req.query.page||1);if(!Number.isSafeInteger(page)||page<1||page>100000)throw fail(400,'INVALID_PAGE','Invalid page');
-    const filter=serverFilter(talentFilter(req.query));const [regs,total]=await Promise.all([TalentRegistration.find(filter).select('registrationId profile.name orderId paymentStatus amountPaise currentPaymentId createdAt').sort({createdAt:-1}).skip((page-1)*20).limit(20).populate('currentPaymentId').lean(),TalentRegistration.countDocuments(filter)]);
+    const filter=serverFilter(talentFilter(req.query,req.schoolIds));const [regs,total]=await Promise.all([TalentRegistration.find(filter).select('registrationId profile.name orderId paymentStatus amountPaise currentPaymentId createdAt').sort({createdAt:-1}).skip((page-1)*20).limit(20).populate('currentPaymentId').lean(),TalentRegistration.countDocuments(filter)]);
     res.json({data:{items:regs.map(r=>({registrationId:r.registrationId,studentName:r.profile.name,orderId:r.orderId||'',amountPaise:r.amountPaise,method:r.currentPaymentId?.method||'',transactionId:r.currentPaymentId?.gatewayPaymentId||'',status:r.paymentStatus,paymentVerifiedAt:r.currentPaymentId?.verifiedAt,refundAmountPaise:r.currentPaymentId?.refundAmountPaise||0})),total,page,pageSize:20}});
   });
-  router.get('/duplicates',async(_req,res)=>{const items=await TalentRegistration.aggregate([{$group:{_id:{name:'$nameKey',dob:'$profile.dateOfBirth',school:'$schoolKey'},count:{$sum:1},registrationIds:{$push:'$registrationId'}}},{$match:{count:{$gt:1}}},{$limit:100}]);res.json({data:{items}});});
+  router.get('/duplicates',async(_req,res)=>{const items=await TalentRegistration.aggregate([{$group:{_id:{name:'$nameKey',dob:'$profile.dateOfBirth',school:{$ifNull:['$schoolId','$schoolKey']}},count:{$sum:1},registrationIds:{$push:'$registrationId'}}},{$match:{count:{$gt:1}}},{$limit:100}]);res.json({data:{items}});});
   router.get('/export-fields',(_req,res)=>res.json({data:{fields:exportFields}}));
-  router.get('/export',limit(12),async(req,res)=>{if(req.query.fields!==undefined||req.query.format!==undefined){const fields=selectedFields(req.query.fields),format=req.query.format;if(!['xlsx','pdf'].includes(format))throw fail(400,'INVALID_FORMAT','Choose Excel or PDF');const rows=await reportRows(talentFilter(req.query));const buffer=format==='pdf'?await customPdf(rows,fields):await customExcel(rows,fields);await AuditLog.create({actor:req.auth.user._id,action:'talent-selected-export',resource:'talent-exam',details:{count:rows.length,format,fields:fields.map(([key])=>key)}});return res.set({'Content-Type':format==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="BKG-Students.'+format+'"','Cache-Control':'private, no-store'}).send(buffer);}const rows=await reportRows(talentFilter(req.query)),workbook=await talentWorkbook(rows);const buffer=await talentWorkbookBuffer(workbook);await AuditLog.create({actor:req.auth.user._id,action:'talent-excel-export',resource:'talent-exam',details:{count:rows.length}});res.set({'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="BKG-Talent-Search-Report.xlsx"','Cache-Control':'private, no-store'}).send(Buffer.from(buffer));});
+  router.get('/export',limit(12),async(req,res)=>{if(req.query.fields!==undefined||req.query.format!==undefined){const fields=selectedFields(req.query.fields),format=req.query.format;if(!['xlsx','pdf'].includes(format))throw fail(400,'INVALID_FORMAT','Choose Excel or PDF');const rows=await reportRows(talentFilter(req.query,req.schoolIds));const buffer=format==='pdf'?await customPdf(rows,fields):await customExcel(rows,fields);await AuditLog.create({actor:req.auth.user._id,action:'talent-selected-export',resource:'talent-exam',details:{count:rows.length,format,fields:fields.map(([key])=>key)}});return res.set({'Content-Type':format==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="BKG-Students.'+format+'"','Cache-Control':'private, no-store'}).send(buffer);}const rows=await reportRows(talentFilter(req.query,req.schoolIds)),workbook=await talentWorkbook(rows);const buffer=await talentWorkbookBuffer(workbook);await AuditLog.create({actor:req.auth.user._id,action:'talent-excel-export',resource:'talent-exam',details:{count:rows.length}});res.set({'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="BKG-Talent-Search-Report.xlsx"','Cache-Control':'private, no-store'}).send(Buffer.from(buffer));});
   router.use('/registrations/:registrationId',async(req,_res,next)=>{if(!validRegistrationId(req.params.registrationId))throw fail(404,'NOT_FOUND','Registration not found');req.registration=await TalentRegistration.findOne({registrationId:req.params.registrationId}).populate('currentPaymentId');if(!req.registration)throw fail(404,'NOT_FOUND','Registration not found');next();});
   router.get('/registrations/:registrationId',async(req,res)=>{const [payments,notifications]=await Promise.all([TalentPayment.find({kind:'talent',registrationId:req.registration._id}).sort({gatewayCreatedAt:-1}).lean(),TalentDelivery.find({registrationId:req.registration._id}).sort({createdAt:-1}).select('channel purpose status providerId acceptedAt lastErrorCode createdAt').lean()]);res.json({data:{registration:publicTalentRecord(req.registration),payments,notifications}});});
   router.get('/registrations/:registrationId/receipt',async(req,res)=>serveReceipt(req.registration,res));
@@ -282,7 +294,7 @@ export function talentAdminRoutes(config){
   router.patch('/registrations/:registrationId',async(req,res)=>{
     const {profile,revision}=req.body||{},input=validateProfile(profile,{allowLegacyClass:profile?.className===req.registration.profile.className});if(!Number.isSafeInteger(revision))throw fail(400,'INVALID_REVISION','Reload the registration');
     const session=await mongoose.startSession();let updated;try{await session.withTransaction(async()=>{
-      updated=await TalentRegistration.findOneAndUpdate({_id:req.registration._id,revision},{$set:{profile:input,fingerprint:fingerprint(input),nameKey:normalizeName(input.name),schoolKey:normalizeName(input.schoolName)},$inc:{revision:1}},{session,returnDocument:'after',runValidators:true});if(!updated)throw fail(409,'RECORD_CHANGED','Registration changed. Reload before editing');
+      updated=await TalentRegistration.findOneAndUpdate({_id:req.registration._id,revision},{$set:{...await schoolFields(input,session,input.schoolName===req.registration.profile.schoolName&&req.registration.schoolId?String(req.registration.schoolId):undefined),originalSchoolName:req.registration.originalSchoolName||req.registration.profile.schoolName,profile:input,fingerprint:fingerprint(input),nameKey:normalizeName(input.name),schoolKey:normalizeName(input.schoolName)},$inc:{revision:1}},{session,returnDocument:'after',runValidators:true});if(!updated)throw fail(409,'RECORD_CHANGED','Registration changed. Reload before editing');
       await Student.updateOne({_id:updated.studentId,source:'talent'},{$set:{name:input.name,email:input.email,mobile:input.mobile}},{session});
       await AuditLog.create([{actor:req.auth.user._id,action:'talent-student-edit',resource:'talent-exam',recordId:updated.registrationId,details:{changes:Object.fromEntries(Object.keys(input).filter(k=>input[k]!==req.registration.profile[k]).map(k=>[k,{before:req.registration.profile[k],after:input[k]}])),previousRevision:revision}}],{session});
     });}finally{await session.endSession();}await updated.populate('currentPaymentId');res.json({data:{registration:publicTalentRecord(updated)}});
